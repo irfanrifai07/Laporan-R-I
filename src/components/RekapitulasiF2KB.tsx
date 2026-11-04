@@ -82,6 +82,8 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
         ulangan: acc.ulangan + row.ulangan,
         totalPelayanan: acc.totalPelayanan + row.totalPelayanan,
         apbn: acc.apbn + row.apbn,
+        apbd: acc.apbd + row.apbd,
+        mandiri: acc.mandiri + row.mandiri,
         nonApbn: acc.nonApbn + row.nonApbn,
         komplikasi: acc.komplikasi + row.komplikasi,
         kegagalan: acc.kegagalan + row.kegagalan,
@@ -96,6 +98,8 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
         ulangan: 0,
         totalPelayanan: 0,
         apbn: 0,
+        apbd: 0,
+        mandiri: 0,
         nonApbn: 0,
         komplikasi: 0,
         kegagalan: 0,
@@ -131,7 +135,8 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
             <td style="border:1px solid #64748b; padding:6px; background-color:#eff6ff; color:#1e3a8a;">${row.ulangan || '-'}</td>
             <td style="border:1px solid #64748b; padding:6px; font-weight:bold; background-color:#f1f5f9; color:#0f172a; font-size:10.5pt;">${row.totalPelayanan || '-'}</td>
             <td style="border:1px solid #64748b; padding:6px;">${row.apbn || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px;">${row.nonApbn || '-'}</td>
+            <td style="border:1px solid #64748b; padding:6px;">${row.apbd || '-'}</td>
+            <td style="border:1px solid #64748b; padding:6px;">${row.mandiri || '-'}</td>
             <td style="border:1px solid #64748b; padding:6px; color:#be123c;">${row.komplikasi || '-'}</td>
             <td style="border:1px solid #64748b; padding:6px; color:#be123c;">${row.kegagalan || '-'}</td>
             <td style="border:1px solid #64748b; padding:6px;">${row.cabutAlokon || '-'}</td>
@@ -165,27 +170,27 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
             <td colspan="7" style="font-family:Consolas,monospace; font-size:9.5pt; font-weight:bold; padding:2px;">
               KODE REGISTER: ${facility.k0kbCode}
             </td>
-            <td colspan="7" style="text-align:right; font-size:10pt; font-weight:bold; padding:2px;">
+            <td colspan="8" style="text-align:right; font-size:10pt; font-weight:bold; padding:2px;">
               FORMULIR R/I/KB
             </td>
           </tr>
           <tr>
-            <td colspan="14" style="text-align:center; font-size:13pt; font-weight:bold; padding-top:6px;">
+            <td colspan="15" style="text-align:center; font-size:13pt; font-weight:bold; padding-top:6px;">
               REKAPITULASI PELAYANAN KONTRASEPSI BULANAN
             </td>
           </tr>
           <tr>
-            <td colspan="14" style="text-align:center; font-size:11pt; font-weight:bold;">
+            <td colspan="15" style="text-align:center; font-size:11pt; font-weight:bold;">
               ${facility.name.toUpperCase()}
             </td>
           </tr>
           <tr>
-            <td colspan="14" style="text-align:center; font-size:9.5pt; color:#475569;">
+            <td colspan="15" style="text-align:center; font-size:9.5pt; color:#475569;">
               ${facility.regency}, Provinsi ${facility.province}
             </td>
           </tr>
           <tr>
-            <td colspan="14" style="text-align:center; font-size:9.5pt; font-weight:bold; padding-top:4px; padding-bottom:10px;">
+            <td colspan="15" style="text-align:center; font-size:9.5pt; font-weight:bold; padding-top:4px; padding-bottom:10px;">
               PERIODE LAPORAN: ${periodLabel} &bull; CAKUPAN WILAYAH: ${regionLabel}
             </td>
           </tr>
@@ -200,7 +205,7 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
               <th rowspan="3" style="border:1px solid #475569; padding:6px; background-color:#fffbeb;">GANTI CARA</th>
               <th rowspan="3" style="border:1px solid #475569; padding:6px; background-color:#eff6ff;">ULANGAN</th>
               <th rowspan="3" style="border:1px solid #475569; padding:6px; background-color:#e2e8f0; font-weight:bold;">TOTAL PELAYANAN</th>
-              <th colspan="2" style="border:1px solid #475569; padding:6px; background-color:#faf5ff;">SUMBER ALOKON</th>
+              <th colspan="3" style="border:1px solid #475569; padding:6px; background-color:#faf5ff;">SUMBER ALOKON</th>
               <th colspan="3" style="border:1px solid #475569; padding:6px; background-color:#fff1f2;">INDIKATOR KHUSUS</th>
             </tr>
             <tr style="background-color:#f1f5f9; text-align:center; font-weight:bold; font-size:9pt;">
@@ -208,8 +213,9 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
               <th style="border:1px solid #475569; padding:5px; background-color:#ecfdf5;">Pasca Salin</th>
               <th style="border:1px solid #475569; padding:5px; background-color:#ecfdf5;">Pasca Gugur</th>
               <th style="border:1px solid #475569; padding:5px; background-color:#d1fae5; font-weight:bold;">Jumlah Baru</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#faf5ff;">APBN</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#faf5ff;">Non-APBN</th>
+              <th style="border:1px solid #475569; padding:5px; background-color:#faf5ff;">Alokon APBN</th>
+              <th style="border:1px solid #475569; padding:5px; background-color:#faf5ff;">Alokon APBD</th>
+              <th style="border:1px solid #475569; padding:5px; background-color:#faf5ff;">Alokon Mandiri</th>
               <th style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">Komplikasi</th>
               <th style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">Kegagalan</th>
               <th style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">Cabut Alokon</th>
@@ -221,12 +227,10 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
               <th style="border:1px solid #475569; padding:3px;">(4=1+2+3)</th>
               <th style="border:1px solid #475569; padding:3px;">(5)</th>
               <th style="border:1px solid #475569; padding:3px;">(6)</th>
-              <th style="border:1px solid #475569; padding:3px;">(7=4+5+6)</th>
+              <th style="border:1px solid #475569; padding:3px;">(7)</th>
               <th style="border:1px solid #475569; padding:3px;">(8)</th>
               <th style="border:1px solid #475569; padding:3px;">(9)</th>
               <th style="border:1px solid #475569; padding:3px;">(10)</th>
-              <th style="border:1px solid #475569; padding:3px;">(11)</th>
-              <th style="border:1px solid #475569; padding:3px;">(12)</th>
             </tr>
           </thead>
           <tbody>
@@ -243,7 +247,8 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
               <td style="border:1px solid #1e293b; padding:7px; background-color:#bfdbfe; color:#172554;">${totalSum.ulangan}</td>
               <td style="border:1px solid #1e293b; padding:7px; background-color:#cbd5e1; color:#020617; font-size:11pt;">${totalSum.totalPelayanan}</td>
               <td style="border:1px solid #1e293b; padding:7px;">${totalSum.apbn}</td>
-              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.nonApbn}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.apbd}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.mandiri}</td>
               <td style="border:1px solid #1e293b; padding:7px; color:#9f1239;">${totalSum.komplikasi}</td>
               <td style="border:1px solid #1e293b; padding:7px; color:#9f1239;">${totalSum.kegagalan}</td>
               <td style="border:1px solid #1e293b; padding:7px;">${totalSum.cabutAlokon}</td>
@@ -424,7 +429,7 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
                 <th rowSpan={3} className="border border-slate-400 p-1.5 w-16 bg-amber-50">GANTI CARA</th>
                 <th rowSpan={3} className="border border-slate-400 p-1.5 w-16 bg-blue-50">ULANGAN</th>
                 <th rowSpan={3} className="border border-slate-400 p-2 w-20 bg-slate-200 font-extrabold">TOTAL PELAYANAN</th>
-                <th colSpan={2} className="border border-slate-400 p-1.5 bg-purple-50">SUMBER ALOKON</th>
+                <th colSpan={3} className="border border-slate-400 p-1.5 bg-purple-50">SUMBER ALOKON</th>
                 <th colSpan={3} className="border border-slate-400 p-1.5 bg-rose-50">INDIKATOR KHUSUS</th>
               </tr>
               <tr className="bg-slate-100 text-center font-semibold text-[11px]">
@@ -432,8 +437,9 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
                 <th className="border border-slate-400 p-1 w-14 bg-emerald-50">Pasca Salin</th>
                 <th className="border border-slate-400 p-1 w-14 bg-emerald-50">Pasca Gugur</th>
                 <th className="border border-slate-400 p-1 w-16 font-bold bg-emerald-100">Jumlah Baru</th>
-                <th className="border border-slate-400 p-1 w-16 bg-purple-50">APBN</th>
-                <th className="border border-slate-400 p-1 w-16 bg-purple-50">Non-APBN</th>
+                <th className="border border-slate-400 p-1 w-16 bg-purple-50">Alokon APBN</th>
+                <th className="border border-slate-400 p-1 w-16 bg-purple-50">Alokon APBD</th>
+                <th className="border border-slate-400 p-1 w-16 bg-purple-50">Alokon Mandiri</th>
                 <th className="border border-slate-400 p-1 w-14 bg-rose-50">Komplikasi</th>
                 <th className="border border-slate-400 p-1 w-14 bg-rose-50">Kegagalan</th>
                 <th className="border border-slate-400 p-1 w-14 bg-rose-50">Cabut Alokon</th>
@@ -445,12 +451,10 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
                 <th className="border border-slate-400 p-0.5">(4=1+2+3)</th>
                 <th className="border border-slate-400 p-0.5">(5)</th>
                 <th className="border border-slate-400 p-0.5">(6)</th>
-                <th className="border border-slate-400 p-0.5">(7=4+5+6)</th>
+                <th className="border border-slate-400 p-0.5">(7)</th>
                 <th className="border border-slate-400 p-0.5">(8)</th>
                 <th className="border border-slate-400 p-0.5">(9)</th>
                 <th className="border border-slate-400 p-0.5">(10)</th>
-                <th className="border border-slate-400 p-0.5">(11)</th>
-                <th className="border border-slate-400 p-0.5">(12)</th>
               </tr>
             </thead>
             <tbody>
@@ -472,7 +476,8 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
                     {row.totalPelayanan || '-'}
                   </td>
                   <td className="border border-slate-400 p-2">{row.apbn || '-'}</td>
-                  <td className="border border-slate-400 p-2">{row.nonApbn || '-'}</td>
+                  <td className="border border-slate-400 p-2">{row.apbd || '-'}</td>
+                  <td className="border border-slate-400 p-2">{row.mandiri || '-'}</td>
                   <td className="border border-slate-400 p-2 text-rose-700">{row.komplikasi || '-'}</td>
                   <td className="border border-slate-400 p-2 text-rose-700">{row.kegagalan || '-'}</td>
                   <td className="border border-slate-400 p-2">{row.cabutAlokon || '-'}</td>
@@ -496,7 +501,8 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
                   {totalSum.totalPelayanan}
                 </td>
                 <td className="border border-slate-400 p-2">{totalSum.apbn}</td>
-                <td className="border border-slate-400 p-2">{totalSum.nonApbn}</td>
+                <td className="border border-slate-400 p-2">{totalSum.apbd}</td>
+                <td className="border border-slate-400 p-2">{totalSum.mandiri}</td>
                 <td className="border border-slate-400 p-2 text-rose-800">{totalSum.komplikasi}</td>
                 <td className="border border-slate-400 p-2 text-rose-800">{totalSum.kegagalan}</td>
                 <td className="border border-slate-400 p-2">{totalSum.cabutAlokon}</td>
@@ -532,10 +538,10 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
           </div>
 
           <div className="p-3 bg-purple-50 rounded-xl border border-purple-200">
-            <span className="text-[11px] text-purple-700 font-medium">Alokon APBN</span>
-            <div className="text-xl font-bold text-purple-900">{totalSum.apbn}</div>
+            <span className="text-[11px] text-purple-700 font-medium">Sumber Alokon</span>
+            <div className="text-xl font-bold text-purple-900">APBN: {totalSum.apbn}</div>
             <span className="text-[10px] text-purple-600 font-medium">
-              Non-APBN/Mandiri: {totalSum.nonApbn}
+              APBD: {totalSum.apbd} • Mandiri: {totalSum.mandiri}
             </span>
           </div>
         </div>

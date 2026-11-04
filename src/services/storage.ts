@@ -502,7 +502,7 @@ export const StorageService = {
         } else if (rec.alokonSource === 'NON_APBN') {
           apbd++;
           nonApbn++;
-        } else {
+        } else if (rec.alokonSource === 'MANDIRI') {
           mandiri++;
           nonApbn++;
         }
