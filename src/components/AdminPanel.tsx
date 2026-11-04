@@ -31,6 +31,7 @@ import {
   X,
   UserCheck,
   Compass,
+  Calendar,
 } from 'lucide-react';
 
 interface AdminPanelProps {
@@ -113,6 +114,76 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     StorageService.saveFacilityProfileDebounced(updated);
     setProfileSaveSuccess(true);
     setTimeout(() => setProfileSaveSuccess(false), 2000);
+  };
+
+  // State untuk input tambah tahun baru
+  const [customYearInput, setCustomYearInput] = useState<string>('');
+
+  const handleAddYear = (yearToAdd: number) => {
+    if (!yearToAdd || isNaN(yearToAdd) || yearToAdd < 2026) {
+      alert('Tahun minimal dimulai dari 2026 ke atas.');
+      return;
+    }
+    const currentYears = profileForm.years && Array.isArray(profileForm.years) && profileForm.years.length > 0
+      ? profileForm.years
+      : [2026, 2027];
+    if (currentYears.includes(yearToAdd)) {
+      alert(`Tahun ${yearToAdd} sudah ada dalam daftar pilihan.`);
+      return;
+    }
+    const updatedYears = Array.from(new Set([...currentYears, yearToAdd])).sort((a, b) => a - b);
+    const updated: FacilityProfile = {
+      ...profileForm,
+      years: updatedYears,
+    };
+    setProfileForm(updated);
+    onUpdateFacility(updated);
+    StorageService.saveFacilityProfile(updated);
+    StorageService.logActivity(
+      currentUser?.username || 'admin',
+      'TAMBAH_TAHUN_PELAYANAN',
+      `Menambahkan Tahun ${yearToAdd} ke dalam pilihan filter pelayanan KB`
+    );
+    setCustomYearInput('');
+    setStatusMessage({
+      text: `✓ Tahun ${yearToAdd} berhasil ditambahkan ke seluruh filter aplikasi & tersimpan di Firebase!`,
+      type: 'success',
+    });
+    setTimeout(() => setStatusMessage(null), 3500);
+  };
+
+  const handleRemoveYear = (yearToRemove: number) => {
+    if (yearToRemove === 2026) {
+      alert('Tahun 2026 adalah tahun dasar dan tidak dapat dihapus.');
+      return;
+    }
+    const currentYears = profileForm.years && Array.isArray(profileForm.years)
+      ? profileForm.years
+      : [2026, 2027];
+    if (currentYears.length <= 1) {
+      alert('Minimal harus ada 1 tahun dalam pilihan.');
+      return;
+    }
+    if (!window.confirm(`Hapus Tahun ${yearToRemove} dari daftar pilihan tahun?`)) return;
+
+    const updatedYears = currentYears.filter((y) => y !== yearToRemove);
+    const updated: FacilityProfile = {
+      ...profileForm,
+      years: updatedYears,
+    };
+    setProfileForm(updated);
+    onUpdateFacility(updated);
+    StorageService.saveFacilityProfile(updated);
+    StorageService.logActivity(
+      currentUser?.username || 'admin',
+      'HAPUS_TAHUN_PELAYANAN',
+      `Menghapus Tahun ${yearToRemove} dari daftar filter pelayanan KB`
+    );
+    setStatusMessage({
+      text: `✓ Tahun ${yearToRemove} berhasil dihapus dari pilihan.`,
+      type: 'success',
+    });
+    setTimeout(() => setStatusMessage(null), 3000);
   };
 
   // Debounced auto-save untuk Profil Kecamatan ke Firebase
@@ -1069,6 +1140,87 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </button>
                 </div>
               </form>
+
+              {/* MANAJEMEN TAHUN PELAYANAN (2026 DST & BISA DITAMBAH OTOMATIS) */}
+              <div className="mt-6 pt-5 border-t border-slate-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
+                      <Calendar className="w-4 h-4 text-emerald-600" />
+                      <span>Manajemen Pilihan Tahun Pelayanan KB (2026 dst)</span>
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Tahun pelayanan dimulai dari 2026 ke atas. Admin Induk dapat menambah tahun baru secara otomatis untuk seluruh aplikasi (Beranda, Data Pasien, Rekapitulasi, dan Cetak PDF).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cur = profileForm.years && Array.isArray(profileForm.years) && profileForm.years.length > 0
+                        ? profileForm.years
+                        : [2026, 2027];
+                      const maxYear = Math.max(...cur);
+                      const nextYear = maxYear + 1;
+                      handleAddYear(nextYear);
+                    }}
+                    className="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>+ Tambah Tahun Berikutnya ({(Math.max(...(profileForm.years || [2026, 2027])) + 1)})</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                  {(profileForm.years || [2026, 2027]).map((yr) => (
+                    <div
+                      key={yr}
+                      className="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-white border border-slate-300 text-slate-800 rounded-xl text-xs font-bold shadow-2xs"
+                    >
+                      <span>Tahun {yr}</span>
+                      {yr > 2026 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveYear(yr)}
+                          title={`Hapus Tahun ${yr}`}
+                          className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-0.5 rounded transition cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Form Input Custom Year */}
+                  <div className="flex items-center space-x-1.5 ml-auto">
+                    <input
+                      type="number"
+                      min={2026}
+                      max={2099}
+                      placeholder="Input tahun... (e.g. 2028)"
+                      value={customYearInput}
+                      onChange={(e) => setCustomYearInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const val = Number(customYearInput.trim());
+                          if (val) handleAddYear(val);
+                        }
+                      }}
+                      className="w-36 py-1 px-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = Number(customYearInput.trim());
+                        if (val) handleAddYear(val);
+                      }}
+                      className="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition cursor-pointer"
+                    >
+                      Tambah
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

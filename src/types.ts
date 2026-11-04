@@ -53,6 +53,7 @@ export interface FacilityProfile {
   kbCoordinatorName: string;
   kbCoordinatorNip: string;
   kbCoordinatorTitle: string; // e.g. "Bidan Koordinator KB"
+  years?: number[]; // Daftar tahun pelayanan yang didukung (misal: 2026, 2027, dst)
 }
 
 export type ContraceptiveMethod =

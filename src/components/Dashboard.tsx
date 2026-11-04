@@ -99,6 +99,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
   ];
 
+  const availableYears = useMemo(() => {
+    const fromProfile = facility?.years && Array.isArray(facility.years) && facility.years.length > 0
+      ? facility.years
+      : [2026, 2027];
+    const set = new Set(fromProfile.filter((y) => typeof y === 'number' && y >= 2026));
+    set.add(2026);
+    // Masukkan juga tahun dari records bila ada
+    records.forEach((r) => {
+      if (r.serviceDate) {
+        const y = Number(r.serviceDate.split('-')[0]);
+        if (!isNaN(y) && y >= 2026) set.add(y);
+      }
+    });
+    return Array.from(set).sort((a, b) => a - b);
+  }, [facility?.years, records]);
+
   // Filter records based on selected period and village
   const filteredRecords = useMemo(() => {
     return records.filter((r) => {
@@ -276,9 +292,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
               className="text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-800 cursor-pointer"
             >
               <option value={0}>Semua Tahun</option>
-              <option value={2026}>2026</option>
-              <option value={2025}>2025</option>
-              <option value={2024}>2024</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={yr}>
+                  {yr}
+                </option>
+              ))}
             </select>
           </div>
 

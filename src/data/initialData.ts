@@ -535,6 +535,7 @@ export const initialFacilityProfile: FacilityProfile = {
   kbCoordinatorName: 'Dra. Siti Munawaroh, M.M',
   kbCoordinatorNip: '19740912 199803 2 005',
   kbCoordinatorTitle: 'Kepala Bidang Pengendalian Penduduk dan KB (Dalduk KB)',
+  years: [2026, 2027],
 };
 
 export const initialDistricts: District[] = [

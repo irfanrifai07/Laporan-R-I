@@ -89,6 +89,21 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
     'Desember',
   ];
 
+  const availableYears = useMemo(() => {
+    const fromProfile = facility?.years && Array.isArray(facility.years) && facility.years.length > 0
+      ? facility.years
+      : [2026, 2027];
+    const set = new Set(fromProfile.filter((y) => typeof y === 'number' && y >= 2026));
+    set.add(2026);
+    records.forEach((r) => {
+      if (r.serviceDate) {
+        const y = Number(r.serviceDate.split('-')[0]);
+        if (!isNaN(y) && y >= 2026) set.add(y);
+      }
+    });
+    return Array.from(set).sort((a, b) => a - b);
+  }, [facility?.years, records]);
+
   const filteredRecords = useMemo(() => {
     return records.filter((r) => {
       if (
@@ -276,9 +291,11 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               className="w-full py-2.5 sm:py-2 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none font-medium"
             >
               <option value={0}>Semua Tahun</option>
-              <option value={2026}>Tahun 2026</option>
-              <option value={2025}>Tahun 2025</option>
-              <option value={2024}>Tahun 2024</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={yr}>
+                  Tahun {yr}
+                </option>
+              ))}
             </select>
           </div>
 

@@ -424,6 +424,11 @@ export const FirestoreService = {
         }
         const data = snapshot.data() as FacilityProfile;
         if (data && data.name && !data.name.includes('PUSKESMAS') && !data.name.includes('Sambungmacan')) {
+          if (!data.years || !Array.isArray(data.years) || data.years.length === 0) {
+            data.years = [2026, 2027];
+          } else {
+            data.years = Array.from(new Set(data.years.filter((y) => typeof y === 'number' && y >= 2026))).sort((a, b) => a - b);
+          }
           onUpdate(data);
         } else if (!seededFacility && fallbackFacility) {
           seededFacility = true;

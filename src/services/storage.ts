@@ -174,6 +174,16 @@ export const StorageService = {
     ) {
       return initialFacilityProfile;
     }
+    // Pastikan daftar tahun selalu ada dan diawali dari 2026 ke atas
+    if (!prof.years || !Array.isArray(prof.years) || prof.years.length === 0) {
+      prof.years = [2026, 2027];
+    } else {
+      // Urutkan tahun terbaru atau menaik
+      prof.years = Array.from(new Set(prof.years.filter((y) => typeof y === 'number' && y >= 2026))).sort((a, b) => a - b);
+      if (prof.years.length === 0) {
+        prof.years = [2026];
+      }
+    }
     return prof;
   },
   saveFacilityProfileLocallyOnly(profile: FacilityProfile): void {
