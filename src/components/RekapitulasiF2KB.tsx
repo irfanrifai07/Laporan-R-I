@@ -719,9 +719,6 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
             <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Rekapitulasi Pelayanan (Format R/I/KB)</span>
           </h2>
-          <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
-            Laporan agregasi pelayanan KB disesuaikan penuh dengan seluruh pilihan entri register
-          </p>
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto">

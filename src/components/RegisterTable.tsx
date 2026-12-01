@@ -747,9 +747,6 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               ? `Register Pelayanan KB Kecamatan ${facility.district}`
               : 'Register Pelayanan KB Kabupaten Bojonegoro'}
           </h2>
-          <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
-            Formulir Register Pelayanan KB Resmi BKKBN (24 Kolom Standar R/I/KB/20)
-          </p>
         </div>
 
         {/* Action Buttons */}

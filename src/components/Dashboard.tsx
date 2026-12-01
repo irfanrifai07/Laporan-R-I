@@ -209,13 +209,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
               ? `Monitoring Pelayanan KB Kecamatan ${facility.district}`
               : 'Ringkasan Eksekutif Pelayanan KB Kabupaten Bojonegoro'}
           </h1>
-          <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
-            {isBidanDesa
-              ? `Data pelayanan akseptor KB wilayah Desa ${currentUser?.village || ''}`
-              : isAdminKecamatan
-              ? `Rekapitulasi dan kepatuhan pelaporan desa di wilayah Kecamatan ${facility.district}`
-              : 'Rekapitulasi capaian pelayanan KB seluruh kecamatan dan desa se-Kabupaten Bojonegoro'}
-          </p>
         </div>
 
         {/* Filter Periode & Wilayah */}
