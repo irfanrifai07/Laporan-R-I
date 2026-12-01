@@ -200,14 +200,14 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
     <div
       className={
         compact
-          ? 'bg-white flex flex-col h-full min-h-0 space-y-1.5'
+          ? 'bg-white space-y-1.5'
           : 'bg-white rounded-2xl border border-slate-400 shadow-xs overflow-hidden p-3 sm:p-5 space-y-3'
       }
     >
       {/* KOP FORMULIR R/I/KB/20 */}
       {compact ? (
-        <div className="shrink-0 flex items-center justify-between gap-2 pb-1 border-b border-slate-300 text-[9px] text-slate-900">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-wrap items-center justify-start gap-x-3 gap-y-0.5 pb-1 border-b border-slate-300 text-[9px] text-slate-900 bg-white">
+          <div className="flex items-center gap-1.5 min-w-0">
             <span className="bg-black text-white font-bold px-1.5 py-0.5 text-[8px] shrink-0">
               R/I/KB/20
             </span>
@@ -215,7 +215,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               REGISTER PELAYANAN KB · {faskesDisplayName}
             </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0 font-mono text-[8px] font-semibold text-slate-700">
+          <div className="flex items-center gap-1.5 shrink-0 font-mono text-[8px] font-semibold text-slate-700">
             <span>No. Reg: {headerCodes.displayRegisterNumber}</span>
             <span>·</span>
             <span>
@@ -360,14 +360,14 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
       <div
         className={
           compact
-            ? 'flex-1 min-h-[160px] overflow-auto border border-slate-800'
-            : 'overflow-auto max-h-[65vh] border border-slate-800'
+            ? 'w-fit min-w-full border border-slate-800'
+            : 'overflow-auto max-h-[70vh] min-h-[300px] border border-slate-800'
         }
       >
         <table
           className={
             compact
-              ? 'w-full text-left text-[7.5px] leading-tight border-separate border-spacing-0 text-slate-950'
+              ? 'w-full text-left text-[7.5px] leading-tight border-separate border-spacing-0 text-slate-950 min-w-[900px]'
               : 'w-full text-left text-[11px] border-separate border-spacing-0 text-slate-950 min-w-[1440px]'
           }
         >
@@ -385,8 +385,8 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               </th>
               <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-9'}`}>
                 <div
-                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
-                    compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
+                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal ${
+                    compact ? 'text-[6.5px] py-0.5 max-h-[64px]' : 'text-[10px] py-1 max-h-[105px]'
                   }`}
                 >
                   STATUS PESERTA KB (Kode)
@@ -394,8 +394,8 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               </th>
               <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div
-                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
-                    compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
+                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal ${
+                    compact ? 'text-[6.5px] py-0.5 max-h-[64px]' : 'text-[10px] py-1 max-h-[105px]'
                   }`}
                 >
                   INFORMED CONSENT
@@ -403,8 +403,8 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               </th>
               <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div
-                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
-                    compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
+                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal ${
+                    compact ? 'text-[6.5px] py-0.5 max-h-[64px]' : 'text-[10px] py-1 max-h-[105px]'
                   }`}
                 >
                   PASCA PERSALINAN
@@ -412,8 +412,8 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               </th>
               <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div
-                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
-                    compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
+                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal ${
+                    compact ? 'text-[6.5px] py-0.5 max-h-[64px]' : 'text-[10px] py-1 max-h-[105px]'
                   }`}
                 >
                   PASCA KEGUGURAN
@@ -439,8 +439,8 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               </th>
               <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div
-                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
-                    compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
+                  className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal ${
+                    compact ? 'text-[6.5px] py-0.5 max-h-[64px]' : 'text-[10px] py-1 max-h-[105px]'
                   }`}
                 >
                   PELAYANAN BERGERAK
@@ -485,60 +485,60 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               </th>
               {/* 13, 14, 15 */}
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-10'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   OPERATIF / PEMBERIAN / PEMASANGAN
                 </div>
               </th>
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-9'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   PENCABUTAN DAN PEMASANGAN
                 </div>
               </th>
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   PENCABUTAN
                 </div>
               </th>
               {/* 16, 17 */}
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-9'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   KOMPLIKASI BERAT
                 </div>
               </th>
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   KEGAGALAN
                 </div>
               </th>
               {/* 18, 19, 20 */}
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   BPJS KESEHATAN
                 </div>
               </th>
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   LAINNYA
                 </div>
               </th>
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   TIDAK
                 </div>
               </th>
               {/* 21, 22, 23 */}
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   APBN
                 </div>
               </th>
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   APBD
                 </div>
               </th>
               <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
-                <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
+                <div className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-none whitespace-normal py-0.5 ${compact ? 'max-h-[56px]' : 'max-h-[96px]'}`}>
                   MANDIRI
                 </div>
               </th>
@@ -666,11 +666,11 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
       </div>
 
       {/* KETERANGAN KODE PERSIS DOKUMEN R/I/KB/20 */}
-      <div className={`${compact ? 'shrink-0 pt-1 space-y-1 text-[8px]' : 'pt-2 space-y-2 text-[11px]'} text-slate-900`}>
+      <div className={`${compact ? 'pt-1 space-y-1 text-[8px]' : 'pt-2 space-y-2 text-[11px]'} text-slate-900`}>
         <div className="font-medium">1) Keterangan Kode</div>
         <table
           className={`border-collapse border border-slate-800 w-full ${
-            compact ? 'text-[7px] leading-tight' : 'text-[10px] max-w-5xl'
+            compact ? 'text-[7px] leading-tight min-w-[900px]' : 'text-[10px] max-w-5xl'
           }`}
         >
           <thead>
