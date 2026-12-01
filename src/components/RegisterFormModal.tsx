@@ -377,6 +377,17 @@ export const RegisterFormModal: React.FC<RegisterFormModalProps> = ({
                     className="w-full py-2.5 px-3 bg-white border border-slate-300 rounded-xl font-semibold"
                   />
                 )}
+                {(() => {
+                  const activeV = villages.find(
+                    (v) => v.name.toLowerCase() === (village || '').toLowerCase()
+                  );
+                  if (!activeV?.registerNumber) return null;
+                  return (
+                    <p className="mt-1 text-[10.5px] font-mono font-semibold text-blue-700">
+                      No. Register KB Desa: {activeV.registerNumber}
+                    </p>
+                  );
+                })()}
               </div>
 
               {/* Kolom (4) NIK ISTRI (16 Kotak Digit) */}

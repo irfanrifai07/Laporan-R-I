@@ -22,6 +22,8 @@ export interface Village {
   name: string;
   district: string;
   entryAllowed: boolean; // whether bidan desa is allowed to enter data
+  registerNumber?: string; // Nomor Register Pelayanan KB Desa (contoh: 352200402 atau 004)
+  networkNumber?: string; // Opsional: No. Jaringan/Jejaring Faskes (2 digit, contoh: 02)
   assignedBidanName?: string;
   assignedUsername?: string;
   notes?: string;

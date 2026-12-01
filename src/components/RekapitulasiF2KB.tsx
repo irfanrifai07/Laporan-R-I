@@ -154,6 +154,21 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
     );
   }, [matrixData]);
 
+  const activeVillageObj = useMemo(() => {
+    const targetName =
+      selectedVillage !== 'SEMUA'
+        ? selectedVillage
+        : isUserDesa && currentUser?.village
+        ? currentUser.village
+        : villages.length === 1
+        ? villages[0].name
+        : undefined;
+    if (!targetName) return undefined;
+    return villages.find((v) => v.name.toLowerCase() === targetName.toLowerCase());
+  }, [selectedVillage, isUserDesa, currentUser?.village, villages]);
+
+  const displayRegisterCode = activeVillageObj?.registerNumber || facility.k0kbCode;
+
   const periodLabel = useMemo(() => {
     const mStr = selectedMonth === 0 ? 'SEMUA BULAN' : monthNames[selectedMonth - 1].toUpperCase();
     const yStr = selectedYear === 0 ? 'SEMUA TAHUN' : String(selectedYear);
@@ -227,7 +242,7 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
         <table style="border-collapse:collapse; width:100%;">
           <tr>
             <td colspan="11" style="font-family:Consolas,monospace; font-size:9.5pt; font-weight:bold; padding:2px;">
-              KODE REGISTER: ${facility.k0kbCode}
+              KODE REGISTER: ${displayRegisterCode}
             </td>
             <td colspan="12" style="text-align:right; font-size:10pt; font-weight:bold; padding:2px;">
               FORMULIR R/I/KB
@@ -842,7 +857,7 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
         <div className="border-b-2 border-slate-800 pb-4 mb-4 text-center">
           <div className="flex items-center justify-between mb-2">
             <div className="text-left text-[11px] font-mono font-semibold text-slate-600">
-              <div>KODE REGISTER: <b className="text-slate-900">{facility.k0kbCode}</b></div>
+              <div>KODE REGISTER: <b className="text-slate-900">{displayRegisterCode}</b></div>
             </div>
             <div className="px-2.5 py-1 border border-slate-800 rounded font-bold text-xs bg-slate-50 text-slate-900">
               FORMULIR R/I/KB

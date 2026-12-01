@@ -6,6 +6,7 @@ import {
   STATUS_PESERTA_KODE_LABELS,
   deriveR1KBRow,
   exportRegisterR1KBToExcel,
+  parseR1KBHeaderCodes,
 } from '../data/initialData';
 import {
   Search,
@@ -148,6 +149,33 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
     searchTerm,
   ]);
 
+  const activeVillageNameForHeader =
+    selectedVillage !== 'SEMUA'
+      ? selectedVillage
+      : isUserDesa && currentUser?.village
+      ? currentUser.village
+      : villages.length === 1
+      ? villages[0].name
+      : undefined;
+
+  const activeVillageObj = activeVillageNameForHeader
+    ? villages.find(
+        (v) => v.name.toLowerCase() === activeVillageNameForHeader.toLowerCase()
+      )
+    : undefined;
+
+  const activeDistrictObj = districts.find(
+    (d) =>
+      d.name.toLowerCase() ===
+      (activeVillageObj?.district || currentUser?.district || facility.district || '').toLowerCase()
+  );
+
+  const headerCodes = parseR1KBHeaderCodes({
+    village: activeVillageObj,
+    districtCode: activeDistrictObj?.k0kbCode,
+    facilityCode: facility.k0kbCode,
+  });
+
   const faskesDisplayName =
     selectedVillage !== 'SEMUA'
       ? `Pustu ${selectedVillage}`
@@ -164,6 +192,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
       selectedMonth,
       selectedYear: selectedYear || 2026,
       filename: `Register_RIKB20_${monthStr}_${selectedYear || 'Semua'}.xls`,
+      registerCodes: headerCodes,
     });
   };
 
@@ -171,13 +200,13 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
     <div
       className={
         compact
-          ? 'bg-white space-y-2'
+          ? 'bg-white flex flex-col h-full min-h-0 space-y-1.5'
           : 'bg-white rounded-2xl border border-slate-400 shadow-xs overflow-hidden p-3 sm:p-5 space-y-3'
       }
     >
       {/* KOP FORMULIR R/I/KB/20 */}
       {compact ? (
-        <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-300 text-[9px] text-slate-900">
+        <div className="shrink-0 flex items-center justify-between gap-2 pb-1 border-b border-slate-300 text-[9px] text-slate-900">
           <div className="flex items-center gap-2 min-w-0">
             <span className="bg-black text-white font-bold px-1.5 py-0.5 text-[8px] shrink-0">
               R/I/KB/20
@@ -186,9 +215,13 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               REGISTER PELAYANAN KB · {faskesDisplayName}
             </span>
           </div>
-          <span className="font-mono text-[8px] font-semibold text-slate-700 shrink-0">
-            {selectedMonth > 0 ? monthNames[selectedMonth - 1] : 'Semua Bulan'} {selectedYear || 2026}
-          </span>
+          <div className="flex items-center gap-2 shrink-0 font-mono text-[8px] font-semibold text-slate-700">
+            <span>No. Reg: {headerCodes.displayRegisterNumber}</span>
+            <span>·</span>
+            <span>
+              {selectedMonth > 0 ? monthNames[selectedMonth - 1] : 'Semua Bulan'} {selectedYear || 2026}
+            </span>
+          </div>
         </div>
       ) : (
         <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-4 pb-2 text-xs text-slate-900">
@@ -221,18 +254,22 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               <div>
                 <div className="flex border border-slate-800">
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-800 font-bold">
-                    3
+                    {headerCodes.provDigits[0]}
                   </span>
-                  <span className="w-6 h-6 flex items-center justify-center font-bold">5</span>
+                  <span className="w-6 h-6 flex items-center justify-center font-bold">
+                    {headerCodes.provDigits[1]}
+                  </span>
                 </div>
                 <span className="text-[9px] font-sans block mt-0.5">Kode Provinsi</span>
               </div>
               <div>
                 <div className="flex border border-slate-800">
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-800 font-bold">
-                    2
+                    {headerCodes.kabDigits[0]}
                   </span>
-                  <span className="w-6 h-6 flex items-center justify-center font-bold">2</span>
+                  <span className="w-6 h-6 flex items-center justify-center font-bold">
+                    {headerCodes.kabDigits[1]}
+                  </span>
                 </div>
                 <span className="text-[9px] font-sans block mt-0.5 leading-tight">
                   Kode
@@ -243,21 +280,25 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               <div>
                 <div className="flex border border-slate-800">
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-800 font-bold">
-                    0
+                    {headerCodes.faskesDigits[0]}
                   </span>
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-800 font-bold">
-                    0
+                    {headerCodes.faskesDigits[1]}
                   </span>
-                  <span className="w-6 h-6 flex items-center justify-center font-bold">4</span>
+                  <span className="w-6 h-6 flex items-center justify-center font-bold">
+                    {headerCodes.faskesDigits[2]}
+                  </span>
                 </div>
                 <span className="text-[9px] font-sans block mt-0.5">No. Register Faskes</span>
               </div>
               <div>
                 <div className="flex border border-slate-800">
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-800 font-bold">
-                    0
+                    {headerCodes.jaringanDigits[0]}
                   </span>
-                  <span className="w-6 h-6 flex items-center justify-center font-bold">2</span>
+                  <span className="w-6 h-6 flex items-center justify-center font-bold">
+                    {headerCodes.jaringanDigits[1]}
+                  </span>
                 </div>
                 <span className="text-[9px] font-sans block mt-0.5 leading-tight">
                   No. Jaringan/
@@ -266,6 +307,11 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
                 </span>
               </div>
             </div>
+            {activeVillageObj?.registerNumber && (
+              <div className="mt-1 text-[10px] font-mono font-bold text-slate-700">
+                No. Register Desa: {activeVillageObj.registerNumber}
+              </div>
+            )}
           </div>
 
           {/* Right: R/I/KB/20, Lembar, Bulan & Tahun */}
@@ -311,27 +357,33 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
       )}
 
       {/* TABEL 24 KOLOM R/I/KB/20 */}
-      <div className="overflow-x-auto">
+      <div
+        className={
+          compact
+            ? 'flex-1 min-h-[160px] overflow-auto border border-slate-800'
+            : 'overflow-auto max-h-[65vh] border border-slate-800'
+        }
+      >
         <table
           className={
             compact
-              ? 'w-full text-left text-[7.5px] leading-tight border-collapse border border-slate-800 text-slate-950'
-              : 'w-full text-left text-[11px] border-collapse border border-slate-800 text-slate-950 min-w-[1440px]'
+              ? 'w-full text-left text-[7.5px] leading-tight border-separate border-spacing-0 text-slate-950'
+              : 'w-full text-left text-[11px] border-separate border-spacing-0 text-slate-950 min-w-[1440px]'
           }
         >
-          <thead>
+          <thead className="sticky top-0 z-10 bg-white">
             {/* ROW 1 HEADER */}
             <tr className="text-center font-normal bg-white">
-              <th rowSpan={3} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 NO.
               </th>
-              <th rowSpan={3} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-20'}`}>
+              <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-20'}`}>
                 TANGGAL
               </th>
-              <th colSpan={21} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
+              <th colSpan={21} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
                 PESERTA KB
               </th>
-              <th rowSpan={3} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-9'}`}>
+              <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-9'}`}>
                 <div
                   className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
                     compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
@@ -340,7 +392,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
                   STATUS PESERTA KB (Kode)
                 </div>
               </th>
-              <th rowSpan={3} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div
                   className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
                     compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
@@ -349,7 +401,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
                   INFORMED CONSENT
                 </div>
               </th>
-              <th rowSpan={3} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div
                   className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
                     compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
@@ -358,7 +410,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
                   PASCA PERSALINAN
                 </div>
               </th>
-              <th rowSpan={3} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div
                   className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
                     compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
@@ -367,25 +419,25 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
                   PASCA KEGUGURAN
                 </div>
               </th>
-              <th colSpan={3} rowSpan={2} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
+              <th colSpan={3} rowSpan={2} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
                 JENIS TINDAKAN
                 <br />
                 (Kode)
               </th>
-              <th colSpan={2} rowSpan={2} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
+              <th colSpan={2} rowSpan={2} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
                 Kasus
                 <br />
                 (Kode)
               </th>
-              <th colSpan={3} rowSpan={2} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
+              <th colSpan={3} rowSpan={2} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
                 PENGGUNAAN
                 <br />
                 ASURANSI
               </th>
-              <th colSpan={3} rowSpan={2} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
+              <th colSpan={3} rowSpan={2} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
                 SUMBER ALOKON
               </th>
-              <th rowSpan={3} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th rowSpan={3} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div
                   className={`[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight ${
                     compact ? 'text-[6.5px] py-0.5' : 'text-[10px] py-1'
@@ -396,7 +448,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               </th>
               <th
                 rowSpan={3}
-                className={`border border-slate-800 bg-slate-100 print:hidden ${
+                className={`border-b border-slate-800 bg-slate-100 print:hidden ${
                   compact ? 'px-0.5 py-0.5' : 'p-1 w-16'
                 }`}
               >
@@ -406,86 +458,86 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
 
             {/* ROW 2 HEADER */}
             <tr className="text-center font-normal bg-white">
-              <th rowSpan={2} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1.5 w-32'}`}>
+              <th rowSpan={2} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1.5 w-32'}`}>
                 NAMA SUAMI
               </th>
-              <th colSpan={18} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
+              <th colSpan={18} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
                 ISTRI
               </th>
-              <th rowSpan={2} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1.5 w-32'}`}>
+              <th rowSpan={2} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1.5 w-32'}`}>
                 ALAMAT
               </th>
-              <th rowSpan={2} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1.5 w-24'}`}>
+              <th rowSpan={2} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1.5 w-24'}`}>
                 NO. HP
               </th>
             </tr>
 
             {/* ROW 3 HEADER */}
             <tr className={`text-center font-normal bg-white ${compact ? 'text-[6.5px]' : 'text-[10px]'}`}>
-              <th colSpan={16} className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
+              <th colSpan={16} className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1'}`}>
                 NIK (NOMOR INDUK KEPENDUDUKAN)
               </th>
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-32'}`}>NAMA</th>
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-20'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-32'}`}>NAMA</th>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-20'}`}>
                 TANGGAL
                 <br />
                 LAHIR
               </th>
               {/* 13, 14, 15 */}
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-10'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-10'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   OPERATIF / PEMBERIAN / PEMASANGAN
                 </div>
               </th>
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-9'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-9'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   PENCABUTAN DAN PEMASANGAN
                 </div>
               </th>
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   PENCABUTAN
                 </div>
               </th>
               {/* 16, 17 */}
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-9'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-9'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   KOMPLIKASI BERAT
                 </div>
               </th>
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   KEGAGALAN
                 </div>
               </th>
               {/* 18, 19, 20 */}
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   BPJS KESEHATAN
                 </div>
               </th>
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   LAINNYA
                 </div>
               </th>
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   TIDAK
                 </div>
               </th>
               {/* 21, 22, 23 */}
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   APBN
                 </div>
               </th>
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   APBD
                 </div>
               </th>
-              <th className={`border border-slate-800 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
+              <th className={`border-r border-b border-slate-800 bg-white ${compact ? 'px-0.5 py-0.5' : 'p-1 w-8'}`}>
                 <div className="[writing-mode:vertical-rl] rotate-180 mx-auto leading-tight py-0.5">
                   MANDIRI
                 </div>
@@ -493,34 +545,34 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
             </tr>
 
             {/* ROW 4: NOMOR KOLOM 1 s/d 24 */}
-            <tr className={`text-center font-normal bg-white border-b border-slate-800 ${compact ? 'text-[6.5px]' : 'text-[10px]'}`}>
-              <th className="border border-slate-800 py-0.5">1</th>
-              <th className="border border-slate-800 py-0.5">2</th>
-              <th className="border border-slate-800 py-0.5">3</th>
-              <th colSpan={16} className="border border-slate-800 py-0.5">
+            <tr className={`text-center font-normal bg-white ${compact ? 'text-[6.5px]' : 'text-[10px]'}`}>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">1</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">2</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">3</th>
+              <th colSpan={16} className="border-r border-b border-slate-800 bg-white py-0.5">
                 4
               </th>
-              <th className="border border-slate-800 py-0.5">5</th>
-              <th className="border border-slate-800 py-0.5">6</th>
-              <th className="border border-slate-800 py-0.5">7</th>
-              <th className="border border-slate-800 py-0.5">8</th>
-              <th className="border border-slate-800 py-0.5">9</th>
-              <th className="border border-slate-800 py-0.5">10</th>
-              <th className="border border-slate-800 py-0.5">11</th>
-              <th className="border border-slate-800 py-0.5">12</th>
-              <th className="border border-slate-800 py-0.5">13</th>
-              <th className="border border-slate-800 py-0.5">14</th>
-              <th className="border border-slate-800 py-0.5">15</th>
-              <th className="border border-slate-800 py-0.5">16</th>
-              <th className="border border-slate-800 py-0.5">17</th>
-              <th className="border border-slate-800 py-0.5">18</th>
-              <th className="border border-slate-800 py-0.5">19</th>
-              <th className="border border-slate-800 py-0.5">20</th>
-              <th className="border border-slate-800 py-0.5">21</th>
-              <th className="border border-slate-800 py-0.5">22</th>
-              <th className="border border-slate-800 py-0.5">23</th>
-              <th className="border border-slate-800 py-0.5">24</th>
-              <th className="border border-slate-800 py-0.5 bg-slate-100 print:hidden">Aksi</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">5</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">6</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">7</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">8</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">9</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">10</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">11</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">12</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">13</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">14</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">15</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">16</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">17</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">18</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">19</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">20</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">21</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">22</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">23</th>
+              <th className="border-r border-b border-slate-800 bg-white py-0.5">24</th>
+              <th className="border-b border-slate-800 py-0.5 bg-slate-100 print:hidden">Aksi</th>
             </tr>
           </thead>
 
@@ -530,51 +582,51 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               const tdPad = compact ? 'px-0.5 py-0.5' : 'p-1.5';
               return (
                 <tr key={r.id} className="hover:bg-amber-50/40 transition-colors">
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{index + 1}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center whitespace-nowrap`}>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{index + 1}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center whitespace-nowrap`}>
                     {d.tanggalFormatted}
                   </td>
-                  <td className={`border border-slate-800 ${tdPad} uppercase`}>{d.husbandName}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} uppercase`}>{d.husbandName}</td>
                   {d.nikDigits.map((digit, dIdx) => (
                     <td
                       key={dIdx}
-                      className={`border border-slate-800 text-center font-mono ${
+                      className={`border-r border-b border-slate-800 text-center font-mono ${
                         compact ? 'px-[1px] py-0.5 text-[6.5px]' : 'px-1 py-1.5 text-[10px] w-4'
                       }`}
                     >
                       {digit}
                     </td>
                   ))}
-                  <td className={`border border-slate-800 ${tdPad} uppercase`}>{d.wifeName}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center whitespace-nowrap`}>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} uppercase`}>{d.wifeName}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center whitespace-nowrap`}>
                     {d.wifeDobFormatted}
                   </td>
-                  <td className={`border border-slate-800 ${tdPad} uppercase`}>{d.alamat}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} uppercase`}>{d.alamat}</td>
                   <td
-                    className={`border border-slate-800 ${tdPad} text-center font-mono ${
+                    className={`border-r border-b border-slate-800 ${tdPad} text-center font-mono ${
                       compact ? 'text-[6.5px]' : 'text-[10px]'
                     }`}
                   >
                     {d.phone}
                   </td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col9}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col10}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col11}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col12}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col13}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col14}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col15}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col16}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col17}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col18}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col19}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col20}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col21}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col22}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col23}</td>
-                  <td className={`border border-slate-800 ${tdPad} text-center`}>{d.col24}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col9}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col10}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col11}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col12}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col13}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col14}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col15}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col16}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col17}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col18}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col19}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col20}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col21}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col22}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col23}</td>
+                  <td className={`border-r border-b border-slate-800 ${tdPad} text-center`}>{d.col24}</td>
                   <td
-                    className={`border border-slate-800 text-center whitespace-nowrap bg-slate-50 print:hidden ${
+                    className={`border-b border-slate-800 text-center whitespace-nowrap bg-slate-50 print:hidden ${
                       compact ? 'p-0.5' : 'p-1'
                     }`}
                   >
@@ -614,7 +666,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
       </div>
 
       {/* KETERANGAN KODE PERSIS DOKUMEN R/I/KB/20 */}
-      <div className={`${compact ? 'pt-1 space-y-1 text-[8px]' : 'pt-2 space-y-2 text-[11px]'} text-slate-900`}>
+      <div className={`${compact ? 'shrink-0 pt-1 space-y-1 text-[8px]' : 'pt-2 space-y-2 text-[11px]'} text-slate-900`}>
         <div className="font-medium">1) Keterangan Kode</div>
         <table
           className={`border-collapse border border-slate-800 w-full ${

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivityLog, District, FacilityProfile, Role, User, Village } from '../types';
 import { StorageService } from '../services/storage';
 import { FirestoreService } from '../services/firebase';
+import { parseR1KBHeaderCodes } from '../data/initialData';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import {
   Building2,
@@ -315,11 +316,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newVillageName, setNewVillageName] = useState('');
   const [newVillageDistrict, setNewVillageDistrict] = useState<string>(districts[0]?.name || facility.district);
   const [newVillageBidan, setNewVillageBidan] = useState('');
+  const [newVillageRegisterNumber, setNewVillageRegisterNumber] = useState('');
   const [newVillageNotes, setNewVillageNotes] = useState('');
   const [editVillageName, setEditVillageName] = useState('');
   const [editVillageDistrict, setEditVillageDistrict] = useState('');
   const [editVillageBidan, setEditVillageBidan] = useState('');
+  const [editVillageRegisterNumber, setEditVillageRegisterNumber] = useState('');
+  const [editVillageNetworkNumber, setEditVillageNetworkNumber] = useState('');
   const [editVillageNotes, setEditVillageNotes] = useState('');
+
+  // Inline quick-edit Nomor Register Pelayanan KB per desa
+  const [inlineEditRegVillageId, setInlineEditRegVillageId] = useState<string | null>(null);
+  const [inlineRegNumber, setInlineRegNumber] = useState('');
+  const [inlineNetworkNumber, setInlineNetworkNumber] = useState('');
 
   // User Form states & User Edit states
   const [newUsername, setNewUsername] = useState('');
@@ -604,6 +613,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       name: cleanName,
       district: targetDist,
       entryAllowed: true,
+      registerNumber: newVillageRegisterNumber.trim() || undefined,
       assignedBidanName: newVillageBidan.trim(),
       assignedUsername: cleanName.toLowerCase().replace(/\s+/g, '_'),
       notes: newVillageNotes.trim() || undefined,
@@ -615,11 +625,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     StorageService.logActivity(
       currentUser?.username || 'admin',
       'TAMBAH_DESA',
-      `Menambah data Desa ${newV.name} di Kecamatan ${targetDist}`
+      `Menambah data Desa ${newV.name} di Kecamatan ${targetDist}${newV.registerNumber ? ` (No. Register: ${newV.registerNumber})` : ''}`
     );
 
     setNewVillageName('');
     setNewVillageBidan('');
+    setNewVillageRegisterNumber('');
     setNewVillageNotes('');
     setStatusMessage({
       text: `Desa ${newV.name} berhasil ditambahkan ke Kecamatan ${targetDist}!`,
@@ -633,6 +644,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setEditVillageName(v.name);
     setEditVillageDistrict(v.district || districts[0]?.name || facility.district);
     setEditVillageBidan(v.assignedBidanName || '');
+    setEditVillageRegisterNumber(v.registerNumber || '');
+    setEditVillageNetworkNumber(v.networkNumber || '');
     setEditVillageNotes(v.notes || '');
   };
 
@@ -640,10 +653,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     e.preventDefault();
     if (!editingVillage || !editVillageName.trim()) return;
 
+    const cleanReg = editVillageRegisterNumber.trim();
+    const cleanNet = editVillageNetworkNumber.trim();
     const updatedV: Village = {
       ...editingVillage,
       name: editVillageName.trim(),
       district: editVillageDistrict || editingVillage.district,
+      registerNumber: cleanReg || undefined,
+      networkNumber: cleanNet || undefined,
       assignedBidanName: editVillageBidan.trim(),
       notes: editVillageNotes.trim() || undefined,
     };
@@ -654,12 +671,42 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     StorageService.logActivity(
       currentUser?.username || 'admin',
       'UPDATE_DESA',
-      `Memperbarui Desa ${updatedV.name} (Kecamatan: ${updatedV.district})`
+      `Memperbarui Desa ${updatedV.name} (Kecamatan: ${updatedV.district}${cleanReg ? `, No. Register KB: ${cleanReg}` : ''})`
     );
 
     setEditingVillage(null);
     setStatusMessage({
       text: `✓ Desa ${updatedV.name} berhasil diperbarui dan langsung tersimpan!`,
+      type: 'success',
+    });
+    setTimeout(() => setStatusMessage(null), 3000);
+  };
+
+  const handleStartInlineRegisterEdit = (v: Village) => {
+    setInlineEditRegVillageId(v.id);
+    setInlineRegNumber(v.registerNumber || '');
+    setInlineNetworkNumber(v.networkNumber || '');
+  };
+
+  const handleSaveInlineRegisterEdit = (v: Village) => {
+    const cleanReg = inlineRegNumber.trim();
+    const cleanNet = inlineNetworkNumber.trim();
+    const updatedV: Village = {
+      ...v,
+      registerNumber: cleanReg || undefined,
+      networkNumber: cleanNet || undefined,
+    };
+    const updated = villages.map((item) => (item.id === v.id ? updatedV : item));
+    onUpdateVillages(updated);
+    StorageService.saveSingleVillage(updatedV);
+    StorageService.logActivity(
+      currentUser?.username || 'admin',
+      'UPDATE_NOMOR_REGISTER_DESA',
+      `Mengubah Nomor Register Pelayanan KB Desa ${v.name} (Kec. ${v.district}) menjadi ${cleanReg || 'kosong'}${cleanNet ? ` / Jaringan ${cleanNet}` : ''}`
+    );
+    setInlineEditRegVillageId(null);
+    setStatusMessage({
+      text: `✓ No. Register Pelayanan KB Desa ${v.name} berhasil disimpan (${cleanReg || 'Dikosongkan'})!`,
       type: 'success',
     });
     setTimeout(() => setStatusMessage(null), 3000);
@@ -1375,7 +1422,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-4 flex items-center justify-between border-t border-slate-100">
+                <div className="pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
                   <div className="text-[11px] text-slate-500">
                     Admin Penanggung Jawab:{' '}
                     <strong className="text-slate-800">
@@ -1388,13 +1435,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         'Admin Kecamatan'}
                     </strong>
                   </div>
-                  <button
-                    type="submit"
-                    className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
-                  >
-                    <Save className="w-4 h-4" />
-                    <span>Simpan Profil Kecamatan {targetDistrictObj.name}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isKecamatanAdmin) {
+                          setDistrictFilter(targetDistrictObj.name);
+                        }
+                        setActiveSubTab('villages');
+                      }}
+                      className="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Atur No. Register KB per Desa</span>
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>Simpan Profil Kecamatan {targetDistrictObj.name}</span>
+                    </button>
+                  </div>
                 </div>
               </form>
             ) : (
@@ -1639,7 +1701,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </button>
                 )}
               </div>
-              <form onSubmit={handleAddVillage} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <form onSubmit={handleAddVillage} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Nama Desa <span className="text-rose-500">*</span>
@@ -1648,7 +1710,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     type="text"
                     value={newVillageName}
                     onChange={(e) => setNewVillageName(e.target.value)}
-                    placeholder="Contoh: Duyungan / Sambungmacan"
+                    placeholder="Contoh: Trenggulunan"
                     required
                     className="w-full text-xs py-2 px-3 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white"
                   />
@@ -1656,13 +1718,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Pilih Kecamatan yang Menaungi <span className="text-rose-500">*</span>
+                    Pilih Kecamatan <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={newVillageDistrict}
                     onChange={(e) => setNewVillageDistrict(e.target.value)}
                     disabled={isKecamatanAdmin}
-                    className="w-full text-xs py-2 px-3 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white font-medium"
+                    className="w-full text-xs py-2 px-3 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white font-medium disabled:bg-slate-100"
                   >
                     {districts.map((d) => (
                       <option key={d.id} value={d.name}>
@@ -1673,12 +1735,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
 
                 <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    No. Register Pelayanan KB
+                  </label>
+                  <input
+                    type="text"
+                    value={newVillageRegisterNumber}
+                    onChange={(e) => setNewVillageRegisterNumber(e.target.value)}
+                    placeholder="Contoh: 352200402 / 004"
+                    className="w-full text-xs py-2 px-3 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white font-mono font-semibold"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Bidan Penanggung Jawab</label>
                   <input
                     type="text"
                     value={newVillageBidan}
                     onChange={(e) => setNewVillageBidan(e.target.value)}
-                    placeholder="Contoh: Bd. Siti Rahayu, S.Tr.Keb"
+                    placeholder="Contoh: Bd. Siti Rahayu"
                     className="w-full text-xs py-2 px-3 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white"
                   />
                 </div>
@@ -1695,51 +1770,53 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </form>
             </div>
 
-            {/* Filter Tabs Pengelompokan Desa per Kecamatan */}
-            <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100/80 rounded-2xl border border-slate-200">
-              <span className="text-[11px] font-bold text-slate-500 px-2.5 flex items-center space-x-1">
-                <Compass className="w-3.5 h-3.5 text-slate-400" />
-                <span>Kelompokkan:</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setDistrictFilter('SEMUA')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  districtFilter === 'SEMUA'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
-                }`}
-              >
-                🌐 Semua Kecamatan ({villages.length} Desa)
-              </button>
-              {districts.map((d) => {
-                const count = villages.filter(
-                  (v) => (v.district || '').toLowerCase() === d.name.toLowerCase()
-                ).length;
-                const isSelected = districtFilter.toLowerCase() === d.name.toLowerCase();
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => setDistrictFilter(d.name)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
-                      isSelected
-                        ? 'bg-purple-700 text-white shadow-xs'
-                        : 'bg-white text-slate-700 hover:bg-purple-50 hover:text-purple-900 border border-slate-200/80'
-                    }`}
-                  >
-                    <span>🏢 Kec. {d.name}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                        isSelected ? 'bg-purple-900/60 text-purple-100' : 'bg-slate-100 text-slate-600'
+            {/* Filter Tabs Pengelompokan Desa per Kecamatan (Hanya untuk Admin Induk) */}
+            {!isKecamatanAdmin && (
+              <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100/80 rounded-2xl border border-slate-200">
+                <span className="text-[11px] font-bold text-slate-500 px-2.5 flex items-center space-x-1">
+                  <Compass className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Kelompokkan:</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDistrictFilter('SEMUA')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    districtFilter === 'SEMUA'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'bg-white text-slate-700 hover:bg-slate-200 border border-slate-200/80'
+                  }`}
+                >
+                  🌐 Semua Kecamatan ({villages.length} Desa)
+                </button>
+                {districts.map((d) => {
+                  const count = villages.filter(
+                    (v) => (v.district || '').toLowerCase() === d.name.toLowerCase()
+                  ).length;
+                  const isSelected = districtFilter.toLowerCase() === d.name.toLowerCase();
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setDistrictFilter(d.name)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 ${
+                        isSelected
+                          ? 'bg-purple-700 text-white shadow-xs'
+                          : 'bg-white text-slate-700 hover:bg-purple-50 hover:text-purple-900 border border-slate-200/80'
                       }`}
                     >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                      <span>🏢 Kec. {d.name}</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                          isSelected ? 'bg-purple-900/60 text-purple-100' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Daftar Desa Dikelompokkan per Kecamatan */}
             {villages.length === 0 ? (
@@ -1754,7 +1831,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             ) : (
               <div className="space-y-4">
-              {(districtFilter === 'SEMUA'
+              {(isKecamatanAdmin
+                ? districts.filter((d) => d.name.toLowerCase() === activeKecamatanName.toLowerCase())
+                : districtFilter === 'SEMUA'
                 ? districts
                 : districts.filter((d) => d.name.toLowerCase() === districtFilter.toLowerCase())
               ).map((districtItem) => {
@@ -1861,84 +1940,177 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
                     ) : (
                       <div className="divide-y divide-slate-100">
-                        {districtVillages.map((v) => (
-                          <div
-                            key={v.id}
-                            className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 transition text-xs"
-                          >
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-bold text-slate-900 text-sm">Desa {v.name}</span>
-                                {v.entryAllowed ? (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
-                                    Boleh Entri (Aktif)
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800">
-                                    Entri Dikunci
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-slate-500 mt-0.5 text-[11px]">
-                                Bidan Desa: <span className="text-slate-700 font-medium">{v.assignedBidanName || 'Belum diisi'}</span>
-                                {v.notes && <span className="text-slate-400 ml-2">• {v.notes}</span>}
-                              </div>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-2 self-end sm:self-center">
-                              {/* Quick Move District Dropdown */}
-                              {isSuperAdmin && (
-                                <div
-                                  className="flex items-center space-x-1.5 bg-slate-50 hover:bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px]"
-                                  title="Pindahkan desa ini ke kecamatan lain"
-                                >
-                                  <ArrowRightLeft className="w-3 h-3 text-purple-600" />
-                                  <span className="text-slate-500 font-semibold">Pindah ke:</span>
-                                  <select
-                                    value={v.district}
-                                    onChange={(e) => handleQuickMoveVillageDistrict(v.id, e.target.value)}
-                                    className="bg-transparent font-bold text-purple-900 focus:outline-none cursor-pointer"
-                                  >
-                                    {districts.map((dOption) => (
-                                      <option key={dOption.id} value={dOption.name}>
-                                        Kec. {dOption.name}
-                                      </option>
-                                    ))}
-                                  </select>
+                        {districtVillages.map((v) => {
+                          const isEditingInlineReg = inlineEditRegVillageId === v.id;
+                          return (
+                            <div
+                              key={v.id}
+                              className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 transition text-xs"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-slate-900 text-sm">Desa {v.name}</span>
+                                  {v.entryAllowed ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                                      Boleh Entri (Aktif)
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800">
+                                      Entri Dikunci
+                                    </span>
+                                  )}
+                                  {!isEditingInlineReg && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleStartInlineRegisterEdit(v)}
+                                      title="Klik untuk mengedit Nomor Register Pelayanan KB Desa"
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-mono font-bold border transition cursor-pointer ${
+                                        v.registerNumber
+                                          ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
+                                          : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-800'
+                                      }`}
+                                    >
+                                      <span>
+                                        No. Reg KB: {v.registerNumber || 'Belum diatur'}
+                                        {v.networkNumber ? ` (${v.networkNumber})` : ''}
+                                      </span>
+                                      <Edit3 className="w-2.5 h-2.5 opacity-70" />
+                                    </button>
+                                  )}
                                 </div>
-                              )}
 
-                              <button
-                                onClick={() => handleToggleVillageLock(v.id)}
-                                title={v.entryAllowed ? 'Kunci Entri Desa Ini' : 'Buka Kunci Entri'}
-                                className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                                  v.entryAllowed
-                                    ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200'
-                                    : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
-                                }`}
-                              >
-                                {v.entryAllowed ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                                <span>{v.entryAllowed ? 'Kunci' : 'Buka Izin'}</span>
-                              </button>
+                                {isEditingInlineReg && (
+                                  <div className="mt-2 p-2.5 bg-blue-50/70 border border-blue-200 rounded-xl flex flex-wrap items-center gap-2">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-[11px] font-bold text-blue-950">No. Register KB:</span>
+                                      <input
+                                        type="text"
+                                        value={inlineRegNumber}
+                                        onChange={(e) => setInlineRegNumber(e.target.value)}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            handleSaveInlineRegisterEdit(v);
+                                          } else if (e.key === 'Escape') {
+                                            setInlineEditRegVillageId(null);
+                                          }
+                                        }}
+                                        placeholder="Misal: 352200402"
+                                        autoFocus
+                                        className="w-36 text-xs py-1 px-2.5 bg-white border border-blue-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                      />
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-[11px] font-semibold text-slate-600">No. Jaringan:</span>
+                                      <input
+                                        type="text"
+                                        maxLength={4}
+                                        value={inlineNetworkNumber}
+                                        onChange={(e) => setInlineNetworkNumber(e.target.value)}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            handleSaveInlineRegisterEdit(v);
+                                          } else if (e.key === 'Escape') {
+                                            setInlineEditRegVillageId(null);
+                                          }
+                                        }}
+                                        placeholder="02"
+                                        className="w-16 text-xs py-1 px-2 bg-white border border-blue-300 rounded-lg font-mono font-bold text-slate-900 text-center focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                      />
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSaveInlineRegisterEdit(v)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold transition cursor-pointer"
+                                      >
+                                        <Check className="w-3 h-3" />
+                                        <span>Simpan</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setInlineEditRegVillageId(null)}
+                                        className="inline-flex items-center gap-1 px-2 py-1 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg text-[11px] font-semibold transition cursor-pointer"
+                                      >
+                                        <X className="w-3 h-3" />
+                                        <span>Batal</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
 
-                              <button
-                                onClick={() => handleStartEditVillage(v)}
-                                title="Ubah Nama & Kecamatan Desa"
-                                className="p-1.5 text-slate-500 hover:text-purple-700 hover:bg-purple-50 rounded-lg transition cursor-pointer border border-slate-200 bg-white"
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                              </button>
+                                <div className="text-slate-500 mt-0.5 text-[11px]">
+                                  Bidan Desa: <span className="text-slate-700 font-medium">{v.assignedBidanName || 'Belum diisi'}</span>
+                                  {v.notes && <span className="text-slate-400 ml-2">• {v.notes}</span>}
+                                </div>
+                              </div>
 
-                              <button
-                                onClick={() => handleDeleteVillage(v.id, v.name)}
-                                title="Hapus Desa"
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer border border-slate-200 bg-white"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              <div className="flex flex-wrap items-center gap-2 self-end sm:self-center">
+                                {/* Quick Move District Dropdown */}
+                                {isSuperAdmin && (
+                                  <div
+                                    className="flex items-center space-x-1.5 bg-slate-50 hover:bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px]"
+                                    title="Pindahkan desa ini ke kecamatan lain"
+                                  >
+                                    <ArrowRightLeft className="w-3 h-3 text-purple-600" />
+                                    <span className="text-slate-500 font-semibold">Pindah ke:</span>
+                                    <select
+                                      value={v.district}
+                                      onChange={(e) => handleQuickMoveVillageDistrict(v.id, e.target.value)}
+                                      className="bg-transparent font-bold text-purple-900 focus:outline-none cursor-pointer"
+                                    >
+                                      {districts.map((dOption) => (
+                                        <option key={dOption.id} value={dOption.name}>
+                                          Kec. {dOption.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartInlineRegisterEdit(v)}
+                                  title="Edit Nomor Register Pelayanan KB Desa"
+                                  className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition cursor-pointer"
+                                >
+                                  <Edit3 className="w-3 h-3" />
+                                  <span>No. Register</span>
+                                </button>
+
+                                <button
+                                  onClick={() => handleToggleVillageLock(v.id)}
+                                  title={v.entryAllowed ? 'Kunci Entri Desa Ini' : 'Buka Kunci Entri'}
+                                  className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                                    v.entryAllowed
+                                      ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200'
+                                      : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                                  }`}
+                                >
+                                  {v.entryAllowed ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                                  <span>{v.entryAllowed ? 'Kunci' : 'Buka Izin'}</span>
+                                </button>
+
+                                <button
+                                  onClick={() => handleStartEditVillage(v)}
+                                  title="Edit Lengkap Data & No. Register Desa"
+                                  className="p-1.5 text-slate-500 hover:text-purple-700 hover:bg-purple-50 rounded-lg transition cursor-pointer border border-slate-200 bg-white"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+
+                                <button
+                                  onClick={() => handleDeleteVillage(v.id, v.name)}
+                                  title="Hapus Desa"
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer border border-slate-200 bg-white"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -2873,7 +3045,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="bg-gradient-to-r from-emerald-800 to-teal-900 text-white p-5 flex items-center justify-between">
               <h3 className="text-base font-extrabold flex items-center space-x-2">
                 <MapPin className="w-5 h-5 text-emerald-200" />
-                <span>Edit & Kelompokkan Desa: {editingVillage.name}</span>
+                <span>Edit Desa & No. Register KB: {editingVillage.name}</span>
               </h3>
               <button
                 type="button"
@@ -2884,39 +3056,103 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSaveEditVillage} className="p-5 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nama Desa <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={editVillageName}
-                  onChange={(e) => setEditVillageName(e.target.value)}
-                  required
-                  className="w-full text-xs py-2 px-3 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white"
-                />
+            <form onSubmit={handleSaveEditVillage} className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nama Desa <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={editVillageName}
+                    onChange={(e) => setEditVillageName(e.target.value)}
+                    required
+                    className="w-full text-xs py-2 px-3 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white font-semibold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Kecamatan yang Menaungi <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={editVillageDistrict}
+                    onChange={(e) => setEditVillageDistrict(e.target.value)}
+                    disabled={isKecamatanAdmin}
+                    className="w-full text-xs py-2 px-3 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white font-medium disabled:bg-slate-100"
+                  >
+                    {districts.map((d) => (
+                      <option key={d.id} value={d.name}>
+                        Kecamatan {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Kecamatan yang Menaungi (Pengelompokan Desa) <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={editVillageDistrict}
-                  onChange={(e) => setEditVillageDistrict(e.target.value)}
-                  disabled={isKecamatanAdmin}
-                  className="w-full text-xs py-2 px-3 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white font-medium"
-                >
-                  {districts.map((d) => (
-                    <option key={d.id} value={d.name}>
-                      Kecamatan {d.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Ubah pilihan ini untuk memindahkan desa ke kelompok kecamatan lain.
-                </p>
+              {/* Nomor Register Pelayanan KB Desa */}
+              <div className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-blue-950 mb-1">
+                      Nomor Register Pelayanan KB Desa
+                    </label>
+                    <input
+                      type="text"
+                      value={editVillageRegisterNumber}
+                      onChange={(e) => setEditVillageRegisterNumber(e.target.value)}
+                      placeholder="Contoh: 352200402 atau 004"
+                      className="w-full text-xs py-2 px-3 bg-white border border-blue-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-mono font-bold text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-blue-950 mb-1">
+                      No. Jaringan (2 Digit)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={4}
+                      value={editVillageNetworkNumber}
+                      onChange={(e) => setEditVillageNetworkNumber(e.target.value)}
+                      placeholder="02"
+                      className="w-full text-xs py-2 px-3 bg-white border border-blue-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-mono font-bold text-slate-900 text-center"
+                    />
+                  </div>
+                </div>
+
+                {(() => {
+                  const previewDist = districts.find(
+                    (d) => d.name.toLowerCase() === (editVillageDistrict || '').toLowerCase()
+                  );
+                  const previewCodes = parseR1KBHeaderCodes({
+                    village: {
+                      ...editingVillage,
+                      registerNumber: editVillageRegisterNumber,
+                      networkNumber: editVillageNetworkNumber,
+                    },
+                    districtCode: previewDist?.k0kbCode,
+                    facilityCode: facility.k0kbCode,
+                  });
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] text-slate-600">
+                      <span>Pratinjau Kotak Kop R/I/KB/20:</span>
+                      <div className="flex items-center gap-1.5 font-mono font-bold text-slate-900">
+                        <span className="px-1.5 py-0.5 bg-white border border-slate-400 rounded">
+                          {previewCodes.provDigits.join('')}
+                        </span>
+                        <span className="px-1.5 py-0.5 bg-white border border-slate-400 rounded">
+                          {previewCodes.kabDigits.join('')}
+                        </span>
+                        <span className="px-1.5 py-0.5 bg-white border border-slate-400 rounded">
+                          {previewCodes.faskesDigits.join('')}
+                        </span>
+                        <span className="px-1.5 py-0.5 bg-white border border-slate-400 rounded">
+                          {previewCodes.jaringanDigits.join('')}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div>

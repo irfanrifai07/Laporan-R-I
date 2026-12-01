@@ -240,14 +240,85 @@ export function deriveR1KBRow(r: PatientRecord) {
   };
 }
 
+export interface R1KBHeaderCodes {
+  provDigits: [string, string];
+  kabDigits: [string, string];
+  faskesDigits: [string, string, string];
+  jaringanDigits: [string, string];
+  displayRegisterNumber: string;
+}
+
+export function parseR1KBHeaderCodes(params: {
+  village?: Village | null;
+  districtCode?: string;
+  facilityCode?: string;
+}): R1KBHeaderCodes {
+  const { village, districtCode, facilityCode } = params;
+  const distDigits = (districtCode || facilityCode || '').replace(/\D/g, '');
+  const baseProv = distDigits.length >= 2 ? distDigits.slice(0, 2) : '35';
+  const baseKab = distDigits.length >= 4 ? distDigits.slice(2, 4) : '22';
+  const baseFaskes = distDigits.length >= 7 ? distDigits.slice(4, 7) : '004';
+  const baseJaringan = '02';
+
+  const rawReg = (village?.registerNumber || '').trim();
+  const regDigits = rawReg.replace(/\D/g, '');
+  const netDigits = (village?.networkNumber || '').trim().replace(/\D/g, '');
+
+  let prov = baseProv;
+  let kab = baseKab;
+  let faskes = baseFaskes;
+  let jaringan = netDigits ? netDigits.padStart(2, '0').slice(-2) : baseJaringan;
+
+  if (regDigits.length >= 9) {
+    prov = regDigits.slice(0, 2);
+    kab = regDigits.slice(2, 4);
+    faskes = regDigits.slice(4, 7);
+    if (!netDigits) jaringan = regDigits.slice(7, 9);
+  } else if (regDigits.length === 8) {
+    prov = regDigits.slice(0, 2);
+    kab = regDigits.slice(2, 4);
+    faskes = regDigits.slice(4, 7);
+    if (!netDigits) jaringan = regDigits.slice(7, 8).padStart(2, '0');
+  } else if (regDigits.length === 7) {
+    prov = regDigits.slice(0, 2);
+    kab = regDigits.slice(2, 4);
+    faskes = regDigits.slice(4, 7);
+  } else if (regDigits.length === 5 || regDigits.length === 6) {
+    faskes = regDigits.slice(0, 3);
+    if (!netDigits) jaringan = regDigits.slice(3, 5).padStart(2, '0');
+  } else if (regDigits.length === 3 || regDigits.length === 4) {
+    faskes = regDigits.slice(0, 3);
+    if (!netDigits && regDigits.length === 4) {
+      jaringan = regDigits.slice(3, 4).padStart(2, '0');
+    }
+  } else if (regDigits.length === 1 || regDigits.length === 2) {
+    if (!netDigits) jaringan = regDigits.padStart(2, '0');
+  }
+
+  const p2 = prov.padStart(2, '0').slice(0, 2);
+  const k2 = kab.padStart(2, '0').slice(0, 2);
+  const f3 = faskes.padStart(3, '0').slice(0, 3);
+  const j2 = jaringan.padStart(2, '0').slice(0, 2);
+
+  return {
+    provDigits: [p2[0], p2[1]],
+    kabDigits: [k2[0], k2[1]],
+    faskesDigits: [f3[0], f3[1], f3[2]],
+    jaringanDigits: [j2[0], j2[1]],
+    displayRegisterNumber: rawReg || `${p2}${k2}${f3}${j2}`,
+  };
+}
+
 export function exportRegisterR1KBToExcel(params: {
   records: PatientRecord[];
   faskesName: string;
   selectedMonth: number;
   selectedYear: number;
   filename: string;
+  registerCodes?: R1KBHeaderCodes;
 }) {
-  const { records, faskesName, selectedMonth, selectedYear, filename } = params;
+  const { records, faskesName, selectedMonth, selectedYear, filename, registerCodes } = params;
+  const codes = registerCodes || parseR1KBHeaderCodes({});
   const activeMonth = selectedMonth > 0 ? selectedMonth : 9;
   const activeYear = selectedYear || 2026;
 
@@ -365,18 +436,18 @@ export function exportRegisterR1KBToExcel(params: {
             NAMA FASKES/<br/>JARINGAN/JEJARING : <u>&nbsp;${faskesName}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>
           </td>
           <td colspan="6" style="text-align:right;"></td>
-          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">3</td>
-          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">5</td>
+          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">${codes.provDigits[0]}</td>
+          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">${codes.provDigits[1]}</td>
           <td style="width:10px;"></td>
-          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">2</td>
-          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">2</td>
+          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">${codes.kabDigits[0]}</td>
+          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">${codes.kabDigits[1]}</td>
           <td style="width:10px;"></td>
-          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">0</td>
-          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">0</td>
-          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">4</td>
+          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">${codes.faskesDigits[0]}</td>
+          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">${codes.faskesDigits[1]}</td>
+          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">${codes.faskesDigits[2]}</td>
           <td style="width:10px;"></td>
-          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">0</td>
-          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">2</td>
+          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">${codes.jaringanDigits[0]}</td>
+          <td style="border:1px solid #000000; text-align:center; font-weight:bold; width:18px;">${codes.jaringanDigits[1]}</td>
           <td colspan="4" style="text-align:right; font-size:8.5pt; vertical-align:middle; padding-right:4px;">
             Bulan :
           </td>

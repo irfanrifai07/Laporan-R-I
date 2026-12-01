@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { District, FacilityProfile, PatientRecord, User, Village } from '../types';
-import { deriveR1KBRow, exportRegisterR1KBToExcel } from '../data/initialData';
+import { deriveR1KBRow, exportRegisterR1KBToExcel, parseR1KBHeaderCodes } from '../data/initialData';
 import { Printer, X, Download } from 'lucide-react';
 
 interface PrintRegisterModalProps {
@@ -93,6 +93,33 @@ export const PrintRegisterModal: React.FC<PrintRegisterModalProps> = ({
 
   if (!isOpen) return null;
 
+  const activeVillageNameForHeader =
+    filterVillage !== 'SEMUA'
+      ? filterVillage
+      : isUserDesa && currentUser?.village
+      ? currentUser.village
+      : villages.length === 1
+      ? villages[0].name
+      : undefined;
+
+  const activeVillageObj = activeVillageNameForHeader
+    ? villages.find(
+        (v) => v.name.toLowerCase() === activeVillageNameForHeader.toLowerCase()
+      )
+    : undefined;
+
+  const activeDistrictObj = districts.find(
+    (d) =>
+      d.name.toLowerCase() ===
+      (activeVillageObj?.district || currentUser?.district || facility.district || '').toLowerCase()
+  );
+
+  const headerCodes = parseR1KBHeaderCodes({
+    village: activeVillageObj,
+    districtCode: activeDistrictObj?.k0kbCode,
+    facilityCode: facility.k0kbCode,
+  });
+
   const faskesDisplayName =
     filterVillage !== 'SEMUA'
       ? `Pustu ${filterVillage}`
@@ -112,6 +139,7 @@ export const PrintRegisterModal: React.FC<PrintRegisterModalProps> = ({
       selectedMonth: filterMonth,
       selectedYear: filterYear || 2026,
       filename: `Register_RIKB20_${monthStr}_${filterYear || 2026}.xls`,
+      registerCodes: headerCodes,
     });
   };
 
@@ -247,18 +275,22 @@ export const PrintRegisterModal: React.FC<PrintRegisterModalProps> = ({
               <div>
                 <div className="flex border border-slate-900">
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-900 font-bold">
-                    3
+                    {headerCodes.provDigits[0]}
                   </span>
-                  <span className="w-6 h-6 flex items-center justify-center font-bold">5</span>
+                  <span className="w-6 h-6 flex items-center justify-center font-bold">
+                    {headerCodes.provDigits[1]}
+                  </span>
                 </div>
                 <span className="text-[9px] font-sans block mt-0.5">Kode Provinsi</span>
               </div>
               <div>
                 <div className="flex border border-slate-900">
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-900 font-bold">
-                    2
+                    {headerCodes.kabDigits[0]}
                   </span>
-                  <span className="w-6 h-6 flex items-center justify-center font-bold">2</span>
+                  <span className="w-6 h-6 flex items-center justify-center font-bold">
+                    {headerCodes.kabDigits[1]}
+                  </span>
                 </div>
                 <span className="text-[9px] font-sans block mt-0.5 leading-tight">
                   Kode
@@ -269,21 +301,25 @@ export const PrintRegisterModal: React.FC<PrintRegisterModalProps> = ({
               <div>
                 <div className="flex border border-slate-900">
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-900 font-bold">
-                    0
+                    {headerCodes.faskesDigits[0]}
                   </span>
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-900 font-bold">
-                    0
+                    {headerCodes.faskesDigits[1]}
                   </span>
-                  <span className="w-6 h-6 flex items-center justify-center font-bold">4</span>
+                  <span className="w-6 h-6 flex items-center justify-center font-bold">
+                    {headerCodes.faskesDigits[2]}
+                  </span>
                 </div>
                 <span className="text-[9px] font-sans block mt-0.5">No. Register Faskes</span>
               </div>
               <div>
                 <div className="flex border border-slate-900">
                   <span className="w-6 h-6 flex items-center justify-center border-r border-slate-900 font-bold">
-                    0
+                    {headerCodes.jaringanDigits[0]}
                   </span>
-                  <span className="w-6 h-6 flex items-center justify-center font-bold">2</span>
+                  <span className="w-6 h-6 flex items-center justify-center font-bold">
+                    {headerCodes.jaringanDigits[1]}
+                  </span>
                 </div>
                 <span className="text-[9px] font-sans block mt-0.5 leading-tight">
                   No. Jaringan/
@@ -292,6 +328,11 @@ export const PrintRegisterModal: React.FC<PrintRegisterModalProps> = ({
                 </span>
               </div>
             </div>
+            {activeVillageObj?.registerNumber && (
+              <div className="mt-1 text-[10px] font-mono font-bold text-slate-700">
+                No. Register Desa: {activeVillageObj.registerNumber}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col items-end space-y-2">

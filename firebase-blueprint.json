@@ -50,9 +50,15 @@
         "name": { "type": "string" },
         "subdistrict": { "type": "string" },
         "district": { "type": "string" },
-        "province": { "type": "string" }
+        "province": { "type": "string" },
+        "entryAllowed": { "type": "boolean" },
+        "registerNumber": { "type": "string" },
+        "networkNumber": { "type": "string" },
+        "assignedBidanName": { "type": "string" },
+        "assignedUsername": { "type": "string" },
+        "notes": { "type": "string" }
       },
-      "required": ["id", "code", "name"]
+      "required": ["id", "name"]
     },
     "FacilityProfile": {
       "title": "FacilityProfile",
