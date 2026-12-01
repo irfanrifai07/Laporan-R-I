@@ -492,9 +492,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 shrink-0" />
               <span className="truncate">Rekapitulasi Metode Kontrasepsi</span>
             </h2>
-            <p className="hidden sm:block text-[11px] text-slate-500">
-              Rincian capaian setiap metode dengan kolom <b>KBPP</b> dan <b>Ulangan</b> dipisah secara jelas
-            </p>
           </div>
           <button
             type="button"
