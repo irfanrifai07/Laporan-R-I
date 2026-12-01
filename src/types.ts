@@ -142,6 +142,7 @@ export interface PatientRecord {
 }
 
 export interface MonthlyF2KBCellData {
+  alokonKode: number;
   methodKey: ContraceptiveMethod;
   methodLabel: string;
   baruBukanPasca: number;
@@ -150,14 +151,23 @@ export interface MonthlyF2KBCellData {
   totalBaru: number;
   gantiCara: number;
   ulangan: number;
-  totalPelayanan: number; // totalBaru + gantiCara + ulangan
+  statusKomplikasi: number;
+  totalPelayanan: number; // totalBaru + gantiCara + ulangan + statusKomplikasi
+  informedConsent: number;
+  tindakanPemasangan: number;
+  tindakanCabutPasang: number;
+  tindakanPencabutan: number;
+  komplikasi: number;
+  kegagalan: number;
+  cabutAlokon: number;
+  asuransiBpjs: number;
+  asuransiLainnya: number;
+  asuransiTidak: number;
   apbn: number;
   apbd: number;
   mandiri: number;
   nonApbn: number;
-  komplikasi: number;
-  kegagalan: number;
-  cabutAlokon: number;
+  pelayananBergerak: number;
 }
 
 export interface ActivityLog {

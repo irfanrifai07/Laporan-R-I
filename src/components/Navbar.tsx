@@ -82,8 +82,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between h-16">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6">
+          <div className="flex items-center justify-between h-12 sm:h-16">
             {/* Brand Identity */}
             <button
               onClick={() => setActiveTab('dashboard')}
@@ -256,7 +256,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </header>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 py-1.5 px-2 grid grid-cols-4 gap-1 md:hidden print:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 py-1 px-1.5 grid grid-cols-4 gap-0.5 md:hidden print:hidden">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -264,14 +264,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all active:scale-95 ${
+              className={`flex flex-col items-center justify-center py-1 px-1 rounded-lg transition-all active:scale-95 ${
                 isActive
                   ? 'text-emerald-700 font-semibold'
                   : 'text-slate-400 hover:text-slate-700 font-medium'
               }`}
             >
               <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-600' : 'text-slate-400'}`} />
-              <span className="text-[11px] mt-1 leading-tight truncate max-w-full">{item.short}</span>
+              <span className="text-[10px] mt-0.5 leading-tight truncate max-w-full">{item.short}</span>
             </button>
           );
         })}

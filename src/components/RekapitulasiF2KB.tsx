@@ -1,7 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { District, FacilityProfile, PatientRecord, User, Village } from '../types';
 import { StorageService } from '../services/storage';
-import { Printer, Calendar, FileSpreadsheet, Building2, Download, MapPin } from 'lucide-react';
+import { ALOKON_KODE_OPTIONS, methodToDefaultAlokonKode } from '../data/initialData';
+import { Printer, Calendar, FileSpreadsheet, Building2, Download, MapPin, Search, Maximize2 } from 'lucide-react';
+import { MobileLandscapeModal } from './MobileLandscapeModal';
 
 interface RekapitulasiF2KBProps {
   facility: FacilityProfile;
@@ -26,8 +28,10 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
     currentUser?.role === 'admin_induk' ||
     currentUser?.role === 'admin_kabupaten' ||
     !currentUser;
-  const [selectedMonth, setSelectedMonth] = useState<number>(9); // September by default
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 = Semua Bulan
   const [selectedYear, setSelectedYear] = useState<number>(2026);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [showMobileLandscapeTable, setShowMobileLandscapeTable] = useState<boolean>(false);
   const [selectedVillage, setSelectedVillage] = useState<string>(
     isUserDesa && currentUser?.village ? currentUser.village : 'SEMUA'
   );
@@ -60,15 +64,39 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
     return Array.from(set).sort((a, b) => a - b);
   }, [facility?.years, records]);
 
+  const searchedRecords = useMemo(() => {
+    const source = records || StorageService.getRecords();
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return source;
+    return source.filter((r) => {
+      const alokonCode =
+        r.alokonKode && r.alokonKode >= 1 && r.alokonKode <= 11
+          ? r.alokonKode
+          : methodToDefaultAlokonKode(r.method);
+      const alokonOpt = ALOKON_KODE_OPTIONS.find((o) => o.code === alokonCode);
+      const alokonLabel = alokonOpt ? alokonOpt.label.toLowerCase() : '';
+      return (
+        (r.wifeName || '').toLowerCase().includes(q) ||
+        (r.husbandName || '').toLowerCase().includes(q) ||
+        (r.wifeNik || '').includes(q) ||
+        (r.village || '').toLowerCase().includes(q) ||
+        (r.address || '').toLowerCase().includes(q) ||
+        alokonLabel.includes(q)
+      );
+    });
+  }, [records, searchTerm]);
+
   // Calculate table data (recalculates automatically when realtime Firebase records or villages update)
   const matrixData = useMemo(() => {
     return StorageService.calculateMonthlyF2KB(
       selectedMonth,
       selectedYear,
       selectedVillage,
-      currentUser?.district
+      currentUser?.district,
+      searchedRecords,
+      villages
     );
-  }, [selectedMonth, selectedYear, selectedVillage, currentUser?.district, records, villages]);
+  }, [selectedMonth, selectedYear, selectedVillage, currentUser?.district, searchedRecords, villages]);
 
   // Calculate totals
   const totalSum = useMemo(() => {
@@ -80,14 +108,23 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
         totalBaru: acc.totalBaru + row.totalBaru,
         gantiCara: acc.gantiCara + row.gantiCara,
         ulangan: acc.ulangan + row.ulangan,
+        statusKomplikasi: acc.statusKomplikasi + row.statusKomplikasi,
         totalPelayanan: acc.totalPelayanan + row.totalPelayanan,
+        informedConsent: acc.informedConsent + row.informedConsent,
+        tindakanPemasangan: acc.tindakanPemasangan + row.tindakanPemasangan,
+        tindakanCabutPasang: acc.tindakanCabutPasang + row.tindakanCabutPasang,
+        tindakanPencabutan: acc.tindakanPencabutan + row.tindakanPencabutan,
+        komplikasi: acc.komplikasi + row.komplikasi,
+        kegagalan: acc.kegagalan + row.kegagalan,
+        cabutAlokon: acc.cabutAlokon + row.cabutAlokon,
+        asuransiBpjs: acc.asuransiBpjs + row.asuransiBpjs,
+        asuransiLainnya: acc.asuransiLainnya + row.asuransiLainnya,
+        asuransiTidak: acc.asuransiTidak + row.asuransiTidak,
         apbn: acc.apbn + row.apbn,
         apbd: acc.apbd + row.apbd,
         mandiri: acc.mandiri + row.mandiri,
         nonApbn: acc.nonApbn + row.nonApbn,
-        komplikasi: acc.komplikasi + row.komplikasi,
-        kegagalan: acc.kegagalan + row.kegagalan,
-        cabutAlokon: acc.cabutAlokon + row.cabutAlokon,
+        pelayananBergerak: acc.pelayananBergerak + row.pelayananBergerak,
       }),
       {
         baruBukanPasca: 0,
@@ -96,24 +133,38 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
         totalBaru: 0,
         gantiCara: 0,
         ulangan: 0,
+        statusKomplikasi: 0,
         totalPelayanan: 0,
+        informedConsent: 0,
+        tindakanPemasangan: 0,
+        tindakanCabutPasang: 0,
+        tindakanPencabutan: 0,
+        komplikasi: 0,
+        kegagalan: 0,
+        cabutAlokon: 0,
+        asuransiBpjs: 0,
+        asuransiLainnya: 0,
+        asuransiTidak: 0,
         apbn: 0,
         apbd: 0,
         mandiri: 0,
         nonApbn: 0,
-        komplikasi: 0,
-        kegagalan: 0,
-        cabutAlokon: 0,
+        pelayananBergerak: 0,
       }
     );
   }, [matrixData]);
+
+  const periodLabel = useMemo(() => {
+    const mStr = selectedMonth === 0 ? 'SEMUA BULAN' : monthNames[selectedMonth - 1].toUpperCase();
+    const yStr = selectedYear === 0 ? 'SEMUA TAHUN' : String(selectedYear);
+    return `${mStr} ${yStr}`;
+  }, [selectedMonth, selectedYear]);
 
   const handlePrint = () => {
     window.print();
   };
 
   const handleDownloadExcel = () => {
-    const periodLabel = `${monthNames[selectedMonth - 1].toUpperCase()} ${selectedYear}`;
     const regionLabel =
       selectedVillage === 'SEMUA'
         ? currentUser?.district
@@ -123,23 +174,31 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
 
     const rowsHtml = matrixData
       .map(
-        (row, idx) => `
+        (row) => `
           <tr style="text-align:center; font-family:Consolas,monospace;">
-            <td style="border:1px solid #64748b; padding:6px; font-weight:bold; color:#475569;">${idx + 1}</td>
-            <td style="border:1px solid #64748b; padding:6px; text-align:left; font-family:Arial,sans-serif; font-weight:bold; color:#1e293b;">${row.methodLabel}</td>
-            <td style="border:1px solid #64748b; padding:6px;">${row.baruBukanPasca || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px;">${row.baruPascaSalin || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px;">${row.baruPascaGugur || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px; font-weight:bold; background-color:#ecfdf5; color:#064e3b;">${row.totalBaru || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px; background-color:#fffbeb; color:#78350f;">${row.gantiCara || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px; background-color:#eff6ff; color:#1e3a8a;">${row.ulangan || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px; font-weight:bold; background-color:#f1f5f9; color:#0f172a; font-size:10.5pt;">${row.totalPelayanan || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px;">${row.apbn || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px;">${row.apbd || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px;">${row.mandiri || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px; color:#be123c;">${row.komplikasi || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px; color:#be123c;">${row.kegagalan || '-'}</td>
-            <td style="border:1px solid #64748b; padding:6px;">${row.cabutAlokon || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px; font-weight:bold; color:#475569;">${row.alokonKode}</td>
+            <td style="border:1px solid #64748b; padding:5px; text-align:left; font-family:Arial,sans-serif; font-weight:bold; color:#1e293b;">${row.methodLabel}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.baruBukanPasca || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.baruPascaSalin || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.baruPascaGugur || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px; font-weight:bold; background-color:#ecfdf5; color:#064e3b;">${row.totalBaru || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px; background-color:#fffbeb; color:#78350f;">${row.gantiCara || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px; background-color:#eff6ff; color:#1e3a8a;">${row.ulangan || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px; background-color:#fff1f2; color:#9f1239;">${row.statusKomplikasi || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px; font-weight:bold; background-color:#f1f5f9; color:#0f172a; font-size:10.5pt;">${row.totalPelayanan || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.informedConsent || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.tindakanPemasangan || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.tindakanCabutPasang || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.tindakanPencabutan || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px; color:#be123c;">${row.komplikasi || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px; color:#be123c;">${row.kegagalan || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.asuransiBpjs || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.asuransiLainnya || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.asuransiTidak || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.apbn || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.apbd || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.mandiri || '-'}</td>
+            <td style="border:1px solid #64748b; padding:5px;">${row.pelayananBergerak || '-'}</td>
           </tr>
         `
       )
@@ -164,73 +223,71 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
         </xml>
         <![endif]-->
       </head>
-      <body style="font-family:Arial,sans-serif; font-size:10pt; color:#0f172a;">
+      <body style="font-family:Arial,sans-serif; font-size:9.5pt; color:#0f172a;">
         <table style="border-collapse:collapse; width:100%;">
           <tr>
-            <td colspan="7" style="font-family:Consolas,monospace; font-size:9.5pt; font-weight:bold; padding:2px;">
+            <td colspan="11" style="font-family:Consolas,monospace; font-size:9.5pt; font-weight:bold; padding:2px;">
               KODE REGISTER: ${facility.k0kbCode}
             </td>
-            <td colspan="8" style="text-align:right; font-size:10pt; font-weight:bold; padding:2px;">
+            <td colspan="12" style="text-align:right; font-size:10pt; font-weight:bold; padding:2px;">
               FORMULIR R/I/KB
             </td>
           </tr>
           <tr>
-            <td colspan="15" style="text-align:center; font-size:13pt; font-weight:bold; padding-top:6px;">
+            <td colspan="23" style="text-align:center; font-size:13pt; font-weight:bold; padding-top:6px;">
               REKAPITULASI PELAYANAN KONTRASEPSI BULANAN
             </td>
           </tr>
           <tr>
-            <td colspan="15" style="text-align:center; font-size:11pt; font-weight:bold;">
+            <td colspan="23" style="text-align:center; font-size:11pt; font-weight:bold;">
               ${facility.name.toUpperCase()}
             </td>
           </tr>
           <tr>
-            <td colspan="15" style="text-align:center; font-size:9.5pt; color:#475569;">
+            <td colspan="23" style="text-align:center; font-size:9.5pt; color:#475569;">
               ${facility.regency}, Provinsi ${facility.province}
             </td>
           </tr>
           <tr>
-            <td colspan="15" style="text-align:center; font-size:9.5pt; font-weight:bold; padding-top:4px; padding-bottom:10px;">
+            <td colspan="23" style="text-align:center; font-size:9.5pt; font-weight:bold; padding-top:4px; padding-bottom:10px;">
               PERIODE LAPORAN: ${periodLabel} &bull; CAKUPAN WILAYAH: ${regionLabel}
             </td>
           </tr>
         </table>
 
-        <table style="border-collapse:collapse; width:100%; font-size:9.5pt;">
+        <table style="border-collapse:collapse; width:100%; font-size:9pt;">
           <thead>
             <tr style="background-color:#f1f5f9; text-align:center; font-weight:bold;">
-              <th rowspan="3" style="border:1px solid #475569; padding:6px;">NO</th>
-              <th rowspan="3" style="border:1px solid #475569; padding:6px; text-align:left;">METODE KONTRASEPSI</th>
-              <th colspan="4" style="border:1px solid #475569; padding:6px; background-color:#ecfdf5;">PESERTA KB BARU</th>
-              <th rowspan="3" style="border:1px solid #475569; padding:6px; background-color:#fffbeb;">GANTI CARA</th>
-              <th rowspan="3" style="border:1px solid #475569; padding:6px; background-color:#eff6ff;">ULANGAN</th>
-              <th rowspan="3" style="border:1px solid #475569; padding:6px; background-color:#e2e8f0; font-weight:bold;">TOTAL PELAYANAN</th>
-              <th colspan="3" style="border:1px solid #475569; padding:6px; background-color:#faf5ff;">SUMBER ALOKON</th>
-              <th colspan="3" style="border:1px solid #475569; padding:6px; background-color:#fff1f2;">INDIKATOR KHUSUS</th>
+              <th rowspan="2" style="border:1px solid #475569; padding:5px;">NO</th>
+              <th rowspan="2" style="border:1px solid #475569; padding:5px; text-align:left;">JENIS ALOKON</th>
+              <th colspan="4" style="border:1px solid #475569; padding:5px; background-color:#ecfdf5;">PESERTA KB BARU</th>
+              <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#fffbeb;">GANTI</th>
+              <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#eff6ff;">ULANGAN</th>
+              <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">KOMPLIKASI</th>
+              <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#e2e8f0; font-weight:bold;">TOTAL<br/>PELAYANAN</th>
+              <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#f8fafc;">INFORMED<br/>CONSENT</th>
+              <th colspan="3" style="border:1px solid #475569; padding:5px; background-color:#eef2ff;">JENIS TINDAKAN</th>
+              <th colspan="2" style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">KASUS</th>
+              <th colspan="3" style="border:1px solid #475569; padding:5px; background-color:#f0fdfa;">PENGGUNAAN ASURANSI</th>
+              <th colspan="3" style="border:1px solid #475569; padding:5px; background-color:#faf5ff;">SUMBER ALOKON</th>
+              <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#f8fafc;">PELAYANAN<br/>BERGERAK</th>
             </tr>
-            <tr style="background-color:#f1f5f9; text-align:center; font-weight:bold; font-size:9pt;">
-              <th style="border:1px solid #475569; padding:5px; background-color:#ecfdf5;">Bukan Pasca Salin</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#ecfdf5;">Pasca Salin</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#ecfdf5;">Pasca Gugur</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#d1fae5; font-weight:bold;">Jumlah Baru</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#faf5ff;">Alokon APBN</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#faf5ff;">Alokon APBD</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#faf5ff;">Alokon Mandiri</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">Komplikasi</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">Kegagalan</th>
-              <th style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">Cabut Alokon</th>
-            </tr>
-            <tr style="background-color:#f8fafc; text-align:center; font-family:Consolas,monospace; font-size:8.5pt; color:#64748b;">
-              <th style="border:1px solid #475569; padding:3px;">(1)</th>
-              <th style="border:1px solid #475569; padding:3px;">(2)</th>
-              <th style="border:1px solid #475569; padding:3px;">(3)</th>
-              <th style="border:1px solid #475569; padding:3px;">(4=1+2+3)</th>
-              <th style="border:1px solid #475569; padding:3px;">(5)</th>
-              <th style="border:1px solid #475569; padding:3px;">(6)</th>
-              <th style="border:1px solid #475569; padding:3px;">(7)</th>
-              <th style="border:1px solid #475569; padding:3px;">(8)</th>
-              <th style="border:1px solid #475569; padding:3px;">(9)</th>
-              <th style="border:1px solid #475569; padding:3px;">(10)</th>
+            <tr style="background-color:#f1f5f9; text-align:center; font-weight:bold; font-size:8.5pt;">
+              <th style="border:1px solid #475569; padding:4px; background-color:#ecfdf5;">Bukan Pasca</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#ecfdf5;">Pasca Persalinan</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#ecfdf5;">Pasca Keguguran</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#d1fae5; font-weight:bold;">Jumlah Baru</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#eef2ff;">Operatif / Pemasangan</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#eef2ff;">Cabut &amp; Pasang</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#eef2ff;">Pencabutan</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#fff1f2;">Komplikasi Berat</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#fff1f2;">Kegagalan</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#f0fdfa;">BPJS Kesehatan</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#f0fdfa;">Lainnya</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#f0fdfa;">Tidak</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#faf5ff;">Alokon APBN</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#faf5ff;">Alokon APBD</th>
+              <th style="border:1px solid #475569; padding:4px; background-color:#faf5ff;">Alokon Mandiri</th>
             </tr>
           </thead>
           <tbody>
@@ -245,13 +302,21 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
               <td style="border:1px solid #1e293b; padding:7px; background-color:#a7f3d0; color:#022c22;">${totalSum.totalBaru}</td>
               <td style="border:1px solid #1e293b; padding:7px; background-color:#fde68a; color:#451a03;">${totalSum.gantiCara}</td>
               <td style="border:1px solid #1e293b; padding:7px; background-color:#bfdbfe; color:#172554;">${totalSum.ulangan}</td>
+              <td style="border:1px solid #1e293b; padding:7px; background-color:#fecdd3; color:#881337;">${totalSum.statusKomplikasi}</td>
               <td style="border:1px solid #1e293b; padding:7px; background-color:#cbd5e1; color:#020617; font-size:11pt;">${totalSum.totalPelayanan}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.informedConsent}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.tindakanPemasangan}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.tindakanCabutPasang}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.tindakanPencabutan}</td>
+              <td style="border:1px solid #1e293b; padding:7px; color:#9f1239;">${totalSum.komplikasi}</td>
+              <td style="border:1px solid #1e293b; padding:7px; color:#9f1239;">${totalSum.kegagalan}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.asuransiBpjs}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.asuransiLainnya}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.asuransiTidak}</td>
               <td style="border:1px solid #1e293b; padding:7px;">${totalSum.apbn}</td>
               <td style="border:1px solid #1e293b; padding:7px;">${totalSum.apbd}</td>
               <td style="border:1px solid #1e293b; padding:7px;">${totalSum.mandiri}</td>
-              <td style="border:1px solid #1e293b; padding:7px; color:#9f1239;">${totalSum.komplikasi}</td>
-              <td style="border:1px solid #1e293b; padding:7px; color:#9f1239;">${totalSum.kegagalan}</td>
-              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.cabutAlokon}</td>
+              <td style="border:1px solid #1e293b; padding:7px;">${totalSum.pelayananBergerak}</td>
             </tr>
           </tbody>
         </table>
@@ -265,36 +330,407 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Rekapitulasi_RIKB_${monthNames[selectedMonth - 1]}_${selectedYear}_${selectedVillage}.xls`;
+    const monthFilePart = selectedMonth === 0 ? 'Semua_Bulan' : monthNames[selectedMonth - 1];
+    const yearFilePart = selectedYear === 0 ? 'Semua_Tahun' : selectedYear;
+    link.download = `Rekapitulasi_RIKB_${monthFilePart}_${yearFilePart}_${selectedVillage}.xls`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
 
+  const renderMatrixTable = (compact: boolean) => (
+    <table
+      className={`w-full border-collapse border border-slate-400 text-slate-900 ${
+        compact ? 'text-[8px] leading-tight' : 'text-[10.5px] print:text-[8.5px]'
+      }`}
+    >
+      <thead>
+        <tr className="bg-slate-100 text-center font-bold leading-tight">
+          <th rowSpan={2} className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5 w-5' : 'p-1.5 w-9'}`}>
+            NO
+          </th>
+          <th
+            rowSpan={2}
+            className={`border border-slate-400 text-left ${
+              compact ? 'px-1 py-0.5 min-w-[92px]' : 'p-1.5 min-w-[165px]'
+            }`}
+          >
+            JENIS ALOKON
+          </th>
+          <th colSpan={4} className={`border border-slate-400 bg-emerald-50 ${compact ? 'p-0.5' : 'p-1'}`}>
+            PESERTA KB BARU
+          </th>
+          <th rowSpan={2} className={`border border-slate-400 bg-amber-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            GANTI
+          </th>
+          <th rowSpan={2} className={`border border-slate-400 bg-blue-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            ULANGAN
+          </th>
+          <th
+            rowSpan={2}
+            className={`border border-slate-400 bg-rose-50 text-rose-900 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-14'}`}
+          >
+            KOMP.
+          </th>
+          <th
+            rowSpan={2}
+            className={`border border-slate-400 bg-slate-200 font-extrabold ${compact ? 'px-0.5 py-0.5' : 'p-1.5 w-16'}`}
+          >
+            TOTAL
+            {!compact && <br />}
+            {!compact && 'PELAYANAN'}
+          </th>
+          <th rowSpan={2} className={`border border-slate-400 bg-slate-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-14'}`}>
+            {compact ? 'IC' : (
+              <>
+                INFORMED
+                <br />
+                CONSENT
+              </>
+            )}
+          </th>
+          <th colSpan={3} className={`border border-slate-400 bg-indigo-50 ${compact ? 'p-0.5' : 'p-1'}`}>
+            JENIS TINDAKAN
+          </th>
+          <th colSpan={2} className={`border border-slate-400 bg-rose-50 ${compact ? 'p-0.5' : 'p-1'}`}>
+            KASUS
+          </th>
+          <th colSpan={3} className={`border border-slate-400 bg-teal-50 ${compact ? 'p-0.5' : 'p-1'}`}>
+            ASURANSI
+          </th>
+          <th colSpan={3} className={`border border-slate-400 bg-purple-50 ${compact ? 'p-0.5' : 'p-1'}`}>
+            SUMBER ALOKON
+          </th>
+          <th rowSpan={2} className={`border border-slate-400 bg-slate-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-14'}`}>
+            {compact ? 'BERGERAK' : (
+              <>
+                PELAYANAN
+                <br />
+                BERGERAK
+              </>
+            )}
+          </th>
+        </tr>
+        <tr
+          className={`bg-slate-100 text-center font-semibold leading-tight ${
+            compact ? 'text-[7.5px]' : 'text-[10px] print:text-[8px]'
+          }`}
+        >
+          <th className={`border border-slate-400 bg-emerald-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'Bkn' : 'Bukan Pasca'}
+          </th>
+          <th className={`border border-slate-400 bg-emerald-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'Salin' : 'Pasca Persalinan'}
+          </th>
+          <th className={`border border-slate-400 bg-emerald-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'Gugur' : 'Pasca Keguguran'}
+          </th>
+          <th className={`border border-slate-400 font-bold bg-emerald-100 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'Jml' : 'Jumlah Baru'}
+          </th>
+          <th className={`border border-slate-400 bg-indigo-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-14'}`}>
+            {compact ? 'Pasang' : 'Operatif / Pemasangan'}
+          </th>
+          <th className={`border border-slate-400 bg-indigo-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'C&P' : 'Cabut & Pasang'}
+          </th>
+          <th className={`border border-slate-400 bg-indigo-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'Cabut' : 'Pencabutan'}
+          </th>
+          <th className={`border border-slate-400 bg-rose-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'Komp' : 'Komplikasi Berat'}
+          </th>
+          <th className={`border border-slate-400 bg-rose-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'Gagal' : 'Kegagalan'}
+          </th>
+          <th className={`border border-slate-400 bg-teal-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'BPJS' : 'BPJS Kesehatan'}
+          </th>
+          <th className={`border border-slate-400 bg-teal-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            Lainnya
+          </th>
+          <th className={`border border-slate-400 bg-teal-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-11'}`}>
+            Tidak
+          </th>
+          <th className={`border border-slate-400 bg-purple-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'APBN' : 'Alokon APBN'}
+          </th>
+          <th className={`border border-slate-400 bg-purple-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'APBD' : 'Alokon APBD'}
+          </th>
+          <th className={`border border-slate-400 bg-purple-50 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-12'}`}>
+            {compact ? 'Mandiri' : 'Alokon Mandiri'}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {matrixData.map((row) => (
+          <tr key={row.alokonKode} className="hover:bg-slate-50 text-center font-mono tabular-nums">
+            <td className={`border border-slate-400 font-semibold text-slate-600 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>
+              {row.alokonKode}
+            </td>
+            <td
+              className={`border border-slate-400 text-left font-sans font-medium text-slate-800 ${
+                compact ? 'px-1 py-0.5 whitespace-nowrap' : 'p-1.5'
+              }`}
+            >
+              {row.methodLabel}
+            </td>
+            <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.baruBukanPasca || '-'}</td>
+            <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.baruPascaSalin || '-'}</td>
+            <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.baruPascaGugur || '-'}</td>
+            <td className={`border border-slate-400 font-bold bg-emerald-50/50 text-emerald-900 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>
+              {row.totalBaru || '-'}
+            </td>
+            <td className={`border border-slate-400 bg-amber-50/40 text-amber-900 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>
+              {row.gantiCara || '-'}
+            </td>
+            <td className={`border border-slate-400 bg-blue-50/40 text-blue-900 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>
+              {row.ulangan || '-'}
+            </td>
+            <td className={`border border-slate-400 bg-rose-50/40 text-rose-800 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>
+              {row.statusKomplikasi || '-'}
+            </td>
+            <td className={`border border-slate-400 font-bold bg-slate-100 text-slate-900 ${compact ? 'px-0.5 py-0.5' : 'p-1.5 text-xs'}`}>
+              {row.totalPelayanan || '-'}
+            </td>
+            <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.informedConsent || '-'}</td>
+            <td className={`border border-slate-400 bg-indigo-50/30 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.tindakanPemasangan || '-'}</td>
+            <td className={`border border-slate-400 bg-indigo-50/30 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.tindakanCabutPasang || '-'}</td>
+            <td className={`border border-slate-400 bg-indigo-50/30 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.tindakanPencabutan || '-'}</td>
+            <td className={`border border-slate-400 text-rose-700 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.komplikasi || '-'}</td>
+            <td className={`border border-slate-400 text-rose-700 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.kegagalan || '-'}</td>
+            <td className={`border border-slate-400 bg-teal-50/30 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.asuransiBpjs || '-'}</td>
+            <td className={`border border-slate-400 bg-teal-50/30 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.asuransiLainnya || '-'}</td>
+            <td className={`border border-slate-400 bg-teal-50/30 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.asuransiTidak || '-'}</td>
+            <td className={`border border-slate-400 bg-purple-50/30 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.apbn || '-'}</td>
+            <td className={`border border-slate-400 bg-purple-50/30 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.apbd || '-'}</td>
+            <td className={`border border-slate-400 bg-purple-50/30 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.mandiri || '-'}</td>
+            <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{row.pelayananBergerak || '-'}</td>
+          </tr>
+        ))}
+
+        {/* TOTAL ROW */}
+        <tr className="bg-slate-200 font-extrabold text-center font-mono tabular-nums border-t-2 border-slate-800">
+          <td colSpan={2} className={`border border-slate-400 text-right font-sans uppercase ${compact ? 'px-1 py-0.5' : 'p-2'}`}>
+            JUMLAH TOTAL
+          </td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.baruBukanPasca}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.baruPascaSalin}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.baruPascaGugur}</td>
+          <td className={`border border-slate-400 bg-emerald-200/70 text-emerald-950 font-black ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>
+            {totalSum.totalBaru}
+          </td>
+          <td className={`border border-slate-400 bg-amber-200/70 text-amber-950 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.gantiCara}</td>
+          <td className={`border border-slate-400 bg-blue-200/70 text-blue-950 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.ulangan}</td>
+          <td className={`border border-slate-400 bg-rose-200/70 text-rose-950 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.statusKomplikasi}</td>
+          <td className={`border border-slate-400 bg-slate-300 text-slate-950 font-black ${compact ? 'px-0.5 py-0.5' : 'p-1.5 text-sm'}`}>
+            {totalSum.totalPelayanan}
+          </td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.informedConsent}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.tindakanPemasangan}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.tindakanCabutPasang}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.tindakanPencabutan}</td>
+          <td className={`border border-slate-400 text-rose-800 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.komplikasi}</td>
+          <td className={`border border-slate-400 text-rose-800 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.kegagalan}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.asuransiBpjs}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.asuransiLainnya}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.asuransiTidak}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.apbn}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.apbd}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.mandiri}</td>
+          <td className={`border border-slate-400 ${compact ? 'px-0.5 py-0.5' : 'p-1.5'}`}>{totalSum.pelayananBergerak}</td>
+        </tr>
+      </tbody>
+    </table>
+  );
+
+  const renderMiniTables = (compact: boolean) => (
+    <div className={`grid ${compact ? 'grid-cols-5 gap-1.5' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3'}`}>
+      {/* Mini Tabel 1: Status Peserta KB */}
+      <table className={`w-full border-collapse border border-slate-300 bg-white ${compact ? 'text-[8.5px]' : 'text-[11px]'}`}>
+        <thead>
+          <tr className="bg-emerald-50 text-emerald-950 font-bold">
+            <th colSpan={2} className="border border-slate-300 px-1.5 py-1 text-left">
+              Status Peserta KB
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Baru (Bukan Pasca)</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.baruBukanPasca}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Baru Pasca Persalinan</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.baruPascaSalin}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Baru Pasca Keguguran</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.baruPascaGugur}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Ganti</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.gantiCara}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Ulangan</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.ulangan}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Komplikasi</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold text-rose-700">{totalSum.statusKomplikasi}</td>
+          </tr>
+          <tr className="bg-slate-100 font-bold">
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-900">Total Pelayanan</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono text-slate-950">{totalSum.totalPelayanan}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* Mini Tabel 2: Jenis Tindakan */}
+      <table className={`w-full border-collapse border border-slate-300 bg-white self-start ${compact ? 'text-[8.5px]' : 'text-[11px]'}`}>
+        <thead>
+          <tr className="bg-indigo-50 text-indigo-950 font-bold">
+            <th colSpan={2} className="border border-slate-300 px-1.5 py-1 text-left">
+              Jenis Tindakan
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Operatif / Pemasangan</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.tindakanPemasangan}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Cabut &amp; Pasang</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.tindakanCabutPasang}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Pencabutan</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.tindakanPencabutan}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* Mini Tabel 3: Kondisi & Kasus */}
+      <table className={`w-full border-collapse border border-slate-300 bg-white self-start ${compact ? 'text-[8.5px]' : 'text-[11px]'}`}>
+        <thead>
+          <tr className="bg-rose-50 text-rose-950 font-bold">
+            <th colSpan={2} className="border border-slate-300 px-1.5 py-1 text-left">
+              Kasus &amp; Kondisi
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Informed Consent</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.informedConsent}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Komplikasi Berat</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold text-rose-700">{totalSum.komplikasi}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Kegagalan</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold text-rose-700">{totalSum.kegagalan}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Pelayanan Bergerak</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.pelayananBergerak}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* Mini Tabel 4: Penggunaan Asuransi */}
+      <table className={`w-full border-collapse border border-slate-300 bg-white self-start ${compact ? 'text-[8.5px]' : 'text-[11px]'}`}>
+        <thead>
+          <tr className="bg-teal-50 text-teal-950 font-bold">
+            <th colSpan={2} className="border border-slate-300 px-1.5 py-1 text-left">
+              Penggunaan Asuransi
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">BPJS Kesehatan</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.asuransiBpjs}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Lainnya</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.asuransiLainnya}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Tidak</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.asuransiTidak}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* Mini Tabel 5: Sumber Alokon */}
+      <table className={`w-full border-collapse border border-slate-300 bg-white self-start ${compact ? 'text-[8.5px]' : 'text-[11px]'}`}>
+        <thead>
+          <tr className="bg-purple-50 text-purple-950 font-bold">
+            <th colSpan={2} className="border border-slate-300 px-1.5 py-1 text-left">
+              Sumber Alokon
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Alokon APBN</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.apbn}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Alokon APBD</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.apbd}</td>
+          </tr>
+          <tr>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Alokon Mandiri</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.mandiri}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-2.5 sm:space-y-5">
       {/* Control & Filter Bar (hidden when printing) */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4 print:hidden">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-            <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
-            <span>Rekapitulasi Pelayanan Kontrasepsi Bulanan (Format R/I/KB)</span>
+      <div className="bg-white p-3 sm:p-5 rounded-xl border border-slate-200 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2.5 sm:gap-4 print:hidden">
+        <div className="min-w-0">
+          <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-1.5">
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>Rekapitulasi Pelayanan (Format R/I/KB)</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Laporan agregasi bulanan resmi pelayanan KB Dinas P3AKB Bojonegoro sesuai standar BKKBN (R/I/KB)
+          <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
+            Laporan agregasi pelayanan KB disesuaikan penuh dengan seluruh pilihan entri register
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-          {/* Month selector */}
-          <div className="flex items-center space-x-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-            <Calendar className="w-4 h-4 text-emerald-600" />
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
+          {/* Search input */}
+          <div className="col-span-2 sm:col-span-1 relative sm:min-w-[180px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Cari nama, NIK, desa, alokon..."
+              className="w-full text-[11px] sm:text-xs pl-8 pr-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-emerald-500 text-slate-800"
+            />
+          </div>
+
+          {/* Month & Year selector */}
+          <div className="col-span-2 sm:col-span-1 flex items-center space-x-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <Calendar className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(Number(e.target.value))}
-              className="text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-800"
+              className="text-[11px] sm:text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-800 cursor-pointer flex-1 min-w-0"
             >
+              <option value={0}>Semua Bulan</option>
               {monthNames.map((name, idx) => (
                 <option key={idx + 1} value={idx + 1}>
                   {name}
@@ -304,8 +740,9 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-800 ml-1"
+              className="text-[11px] sm:text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-800 ml-1 cursor-pointer"
             >
+              <option value={0}>Semua Tahun</option>
               {availableYears.map((yr) => (
                 <option key={yr} value={yr}>
                   {yr}
@@ -316,20 +753,20 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
 
           {/* District selector for Admin Induk */}
           {isAdminInduk && (
-            <div className="flex items-center space-x-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-              <Building2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="flex items-center space-x-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 min-w-0">
+              <Building2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <select
                 value={currentUser?.district || 'SEMUA'}
                 onChange={(e) => {
                   setSelectedVillage('SEMUA');
                   if (onSelectDistrict) onSelectDistrict(e.target.value);
                 }}
-                className="text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-800 cursor-pointer"
+                className="text-[11px] sm:text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-800 cursor-pointer min-w-0 w-full"
               >
                 <option value="SEMUA">Semua Kecamatan</option>
                 {districts.map((d) => (
                   <option key={d.id} value={d.name}>
-                    Kecamatan {d.name}
+                    Kec. {d.name}
                   </option>
                 ))}
               </select>
@@ -337,13 +774,13 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
           )}
 
           {/* Village selector */}
-          <div className="flex items-center space-x-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-            <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className={`flex items-center space-x-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 min-w-0 ${!isAdminInduk ? 'col-span-2 sm:col-span-1' : ''}`}>
+            <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <select
               value={selectedVillage}
               onChange={(e) => setSelectedVillage(e.target.value)}
               disabled={isUserDesa}
-              className="text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-800 disabled:opacity-80 cursor-pointer"
+              className="text-[11px] sm:text-xs font-semibold bg-transparent border-none focus:outline-none text-slate-800 disabled:opacity-80 cursor-pointer min-w-0 w-full"
             >
               {!isUserDesa && (
                 <option value="SEMUA">
@@ -363,24 +800,44 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
           {/* Action buttons */}
           <button
             onClick={handleDownloadExcel}
-            className="inline-flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 rounded-xl shadow-2xs transition cursor-pointer"
+            className="inline-flex items-center justify-center space-x-1.5 px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 rounded-lg transition cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Download Excel</span>
+            <span>Excel</span>
           </button>
 
           <button
             onClick={handlePrint}
-            className="inline-flex items-center space-x-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition cursor-pointer"
+            className="inline-flex items-center justify-center space-x-1.5 px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition cursor-pointer"
           >
-            <Printer className="w-4 h-4" />
-            <span>Cetak Form R/I/KB</span>
+            <Printer className="w-3.5 h-3.5" />
+            <span>Cetak</span>
           </button>
         </div>
       </div>
 
-      {/* PRINTABLE OFFICIAL R/I/KB SHEET */}
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs print:p-0 print:border-none print:shadow-none font-sans">
+      {/* MOBILE SUMMARY CARD (TABEL DISEMBUNYIKAN DI HP) */}
+      <div className="md:hidden bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2.5 print:hidden">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-slate-900 truncate">
+            Tabel Laporan R/I/KB ({periodLabel})
+          </p>
+          <p className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
+            Total {totalSum.totalPelayanan} · Baru {totalSum.totalBaru} · Ganti {totalSum.gantiCara} · Ulangan {totalSum.ulangan}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowMobileLandscapeTable(true)}
+          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Maximize2 className="w-3.5 h-3.5" />
+          <span>Tampilkan</span>
+        </button>
+      </div>
+
+      {/* PRINTABLE OFFICIAL R/I/KB SHEET (TAMPIL DI DESKTOP/TABLET & PRINT, DISEMBUNYIKAN DI HP) */}
+      <div className="hidden md:block print:block bg-white p-5 sm:p-7 rounded-xl border border-slate-200 print:p-0 print:border-none print:shadow-none font-sans">
         {/* Official Header */}
         <div className="border-b-2 border-slate-800 pb-4 mb-4 text-center">
           <div className="flex items-center justify-between mb-2">
@@ -403,7 +860,7 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
           </p>
 
           <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-slate-800 bg-slate-50 py-1.5 px-4 rounded-lg border border-slate-200 inline-block">
-            <span>PERIODE LAPORAN: <b>{monthNames[selectedMonth - 1].toUpperCase()} {selectedYear}</b></span>
+            <span>PERIODE LAPORAN: <b>{periodLabel}</b></span>
             <span>•</span>
             <span>
               CAKUPAN WILAYAH:{' '}
@@ -418,134 +875,37 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
           </div>
         </div>
 
-        {/* F/II/KB Matrix Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse border border-slate-400 text-slate-900">
-            <thead>
-              <tr className="bg-slate-100 text-center font-bold">
-                <th rowSpan={3} className="border border-slate-400 p-2 w-10">NO</th>
-                <th rowSpan={3} className="border border-slate-400 p-2 text-left">METODE KONTRASEPSI</th>
-                <th colSpan={4} className="border border-slate-400 p-1.5 bg-emerald-50">PESERTA KB BARU</th>
-                <th rowSpan={3} className="border border-slate-400 p-1.5 w-16 bg-amber-50">GANTI CARA</th>
-                <th rowSpan={3} className="border border-slate-400 p-1.5 w-16 bg-blue-50">ULANGAN</th>
-                <th rowSpan={3} className="border border-slate-400 p-2 w-20 bg-slate-200 font-extrabold">TOTAL PELAYANAN</th>
-                <th colSpan={3} className="border border-slate-400 p-1.5 bg-purple-50">SUMBER ALOKON</th>
-                <th colSpan={3} className="border border-slate-400 p-1.5 bg-rose-50">INDIKATOR KHUSUS</th>
-              </tr>
-              <tr className="bg-slate-100 text-center font-semibold text-[11px]">
-                <th className="border border-slate-400 p-1 w-14 bg-emerald-50">Bukan Pasca Salin</th>
-                <th className="border border-slate-400 p-1 w-14 bg-emerald-50">Pasca Salin</th>
-                <th className="border border-slate-400 p-1 w-14 bg-emerald-50">Pasca Gugur</th>
-                <th className="border border-slate-400 p-1 w-16 font-bold bg-emerald-100">Jumlah Baru</th>
-                <th className="border border-slate-400 p-1 w-16 bg-purple-50">Alokon APBN</th>
-                <th className="border border-slate-400 p-1 w-16 bg-purple-50">Alokon APBD</th>
-                <th className="border border-slate-400 p-1 w-16 bg-purple-50">Alokon Mandiri</th>
-                <th className="border border-slate-400 p-1 w-14 bg-rose-50">Komplikasi</th>
-                <th className="border border-slate-400 p-1 w-14 bg-rose-50">Kegagalan</th>
-                <th className="border border-slate-400 p-1 w-14 bg-rose-50">Cabut Alokon</th>
-              </tr>
-              <tr className="bg-slate-50 text-center text-[10px] text-slate-500 font-mono">
-                <th className="border border-slate-400 p-0.5">(1)</th>
-                <th className="border border-slate-400 p-0.5">(2)</th>
-                <th className="border border-slate-400 p-0.5">(3)</th>
-                <th className="border border-slate-400 p-0.5">(4=1+2+3)</th>
-                <th className="border border-slate-400 p-0.5">(5)</th>
-                <th className="border border-slate-400 p-0.5">(6)</th>
-                <th className="border border-slate-400 p-0.5">(7)</th>
-                <th className="border border-slate-400 p-0.5">(8)</th>
-                <th className="border border-slate-400 p-0.5">(9)</th>
-                <th className="border border-slate-400 p-0.5">(10)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matrixData.map((row, idx) => (
-                <tr key={row.methodKey} className="hover:bg-slate-50 text-center font-mono">
-                  <td className="border border-slate-400 p-2 font-semibold text-slate-600">{idx + 1}</td>
-                  <td className="border border-slate-400 p-2 text-left font-sans font-medium text-slate-800">
-                    {row.methodLabel}
-                  </td>
-                  <td className="border border-slate-400 p-2">{row.baruBukanPasca || '-'}</td>
-                  <td className="border border-slate-400 p-2">{row.baruPascaSalin || '-'}</td>
-                  <td className="border border-slate-400 p-2">{row.baruPascaGugur || '-'}</td>
-                  <td className="border border-slate-400 p-2 font-bold bg-emerald-50/50 text-emerald-900">
-                    {row.totalBaru || '-'}
-                  </td>
-                  <td className="border border-slate-400 p-2 bg-amber-50/40 text-amber-900">{row.gantiCara || '-'}</td>
-                  <td className="border border-slate-400 p-2 bg-blue-50/40 text-blue-900">{row.ulangan || '-'}</td>
-                  <td className="border border-slate-400 p-2 font-bold bg-slate-100 text-slate-900 text-sm">
-                    {row.totalPelayanan || '-'}
-                  </td>
-                  <td className="border border-slate-400 p-2">{row.apbn || '-'}</td>
-                  <td className="border border-slate-400 p-2">{row.apbd || '-'}</td>
-                  <td className="border border-slate-400 p-2">{row.mandiri || '-'}</td>
-                  <td className="border border-slate-400 p-2 text-rose-700">{row.komplikasi || '-'}</td>
-                  <td className="border border-slate-400 p-2 text-rose-700">{row.kegagalan || '-'}</td>
-                  <td className="border border-slate-400 p-2">{row.cabutAlokon || '-'}</td>
-                </tr>
-              ))}
+        {/* R/I/KB Matrix Table (Compact & Legible, Aligned with Entry Form Options) */}
+        <div className="overflow-x-auto">{renderMatrixTable(false)}</div>
 
-              {/* TOTAL ROW */}
-              <tr className="bg-slate-200 font-extrabold text-center font-mono border-t-2 border-slate-800">
-                <td colSpan={2} className="border border-slate-400 p-2.5 text-right font-sans uppercase">
-                  JUMLAH TOTAL PELAYANAN
-                </td>
-                <td className="border border-slate-400 p-2">{totalSum.baruBukanPasca}</td>
-                <td className="border border-slate-400 p-2">{totalSum.baruPascaSalin}</td>
-                <td className="border border-slate-400 p-2">{totalSum.baruPascaGugur}</td>
-                <td className="border border-slate-400 p-2 bg-emerald-200/70 text-emerald-950 font-black">
-                  {totalSum.totalBaru}
-                </td>
-                <td className="border border-slate-400 p-2 bg-amber-200/70 text-amber-950">{totalSum.gantiCara}</td>
-                <td className="border border-slate-400 p-2 bg-blue-200/70 text-blue-950">{totalSum.ulangan}</td>
-                <td className="border border-slate-400 p-2 bg-slate-300 text-slate-950 text-base font-black">
-                  {totalSum.totalPelayanan}
-                </td>
-                <td className="border border-slate-400 p-2">{totalSum.apbn}</td>
-                <td className="border border-slate-400 p-2">{totalSum.apbd}</td>
-                <td className="border border-slate-400 p-2">{totalSum.mandiri}</td>
-                <td className="border border-slate-400 p-2 text-rose-800">{totalSum.komplikasi}</td>
-                <td className="border border-slate-400 p-2 text-rose-800">{totalSum.kegagalan}</td>
-                <td className="border border-slate-400 p-2">{totalSum.cabutAlokon}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        {/* Highlights summary badge under the table */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 print:hidden">
-          <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
-            <span className="text-[11px] text-emerald-700 font-medium">Akseptor Baru</span>
-            <div className="text-xl font-bold text-emerald-900">{totalSum.totalBaru}</div>
-            <span className="text-[10px] text-emerald-600 font-medium">
-              Pasca Salin (KBPP): {totalSum.baruPascaSalin}
-            </span>
-          </div>
-
-          <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
-            <span className="text-[11px] text-amber-700 font-medium">Ganti Cara</span>
-            <div className="text-xl font-bold text-amber-900">{totalSum.gantiCara}</div>
-            <span className="text-[10px] text-amber-600 font-medium">
-              Proporsi: {totalSum.totalPelayanan > 0 ? Math.round((totalSum.gantiCara / totalSum.totalPelayanan) * 100) : 0}%
-            </span>
-          </div>
-
-          <div className="p-3 bg-blue-50 rounded-xl border border-blue-200">
-            <span className="text-[11px] text-blue-700 font-medium">Ulangan / Rutin</span>
-            <div className="text-xl font-bold text-blue-900">{totalSum.ulangan}</div>
-            <span className="text-[10px] text-blue-600 font-medium">
-              Proporsi: {totalSum.totalPelayanan > 0 ? Math.round((totalSum.ulangan / totalSum.totalPelayanan) * 100) : 0}%
-            </span>
-          </div>
-
-          <div className="p-3 bg-purple-50 rounded-xl border border-purple-200">
-            <span className="text-[11px] text-purple-700 font-medium">Sumber Alokon</span>
-            <div className="text-xl font-bold text-purple-900">APBN: {totalSum.apbn}</div>
-            <span className="text-[10px] text-purple-600 font-medium">
-              APBD: {totalSum.apbd} • Mandiri: {totalSum.mandiri}
-            </span>
-          </div>
+        {/* Tabel Kecil-Kecil Rekapan Ringkas (Mudah Dibaca & Sesuai Tabel Utama) */}
+        <div className="mt-5 pt-4 border-t border-slate-200 print:hidden">
+          {renderMiniTables(false)}
         </div>
       </div>
+
+      {/* OVERLAY LANDSCAPE PENUH LAYAR SAAT TABEL R/I/KB DITAMPILKAN DI HP */}
+      <MobileLandscapeModal
+        isOpen={showMobileLandscapeTable}
+        onClose={() => setShowMobileLandscapeTable(false)}
+        title={`Laporan R/I/KB · ${periodLabel}`}
+        subtitle={`Total ${totalSum.totalPelayanan}`}
+        headerExtra={
+          <button
+            type="button"
+            onClick={handleDownloadExcel}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-3 h-3" />
+            <span>Excel</span>
+          </button>
+        }
+      >
+        <div className="space-y-2.5">
+          <div className="overflow-x-auto">{renderMatrixTable(true)}</div>
+          {renderMiniTables(true)}
+        </div>
+      </MobileLandscapeModal>
     </div>
   );
 };

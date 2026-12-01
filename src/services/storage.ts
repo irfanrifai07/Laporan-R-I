@@ -1,6 +1,5 @@
 import {
   ActivityLog,
-  ContraceptiveMethod,
   District,
   FacilityProfile,
   MonthlyF2KBCellData,
@@ -10,13 +9,14 @@ import {
   Village,
 } from '../types';
 import {
-  METHOD_LABELS,
+  ALOKON_KODE_OPTIONS,
   initialDistricts,
   initialFacilityProfile,
   initialSampleRecords,
   sampleAgustus2026Records,
   initialUsers,
   initialVillages,
+  methodToDefaultAlokonKode,
 } from '../data/initialData';
 import { FirestoreService } from './firebase';
 
@@ -444,11 +444,12 @@ export const StorageService = {
           )
         : null;
 
-    // Filter records by month & year (serviceDate format YYYY-MM-DD)
+    // Filter records by month & year (serviceDate format YYYY-MM-DD; 0 = semua)
     const filtered = records.filter((r) => {
       if (!r.serviceDate) return false;
       const [rYear, rMonth] = r.serviceDate.split('-').map(Number);
-      if (rYear !== year || rMonth !== month) return false;
+      if (year !== 0 && rYear !== year) return false;
+      if (month !== 0 && rMonth !== month) return false;
       if (districtFilter && districtFilter !== 'SEMUA') {
         const matchRecDistrict = (r.district || '').toLowerCase() === districtFilter.toLowerCase();
         const matchVilDistrict = districtVillageSet?.has((r.village || '').toLowerCase()) ?? false;
@@ -460,87 +461,165 @@ export const StorageService = {
       return true;
     });
 
-    const methodOrder: ContraceptiveMethod[] = [
-      'SUNTIK_1_BLN',
-      'SUNTIK_3_BLN',
-      'PIL',
-      'KONDOM',
-      'IUD',
-      'IMPLAN_1_BATANG',
-      'IMPLAN_2_BATANG',
-      'MOW',
-      'MOP',
-    ];
-
-    const result: MonthlyF2KBCellData[] = methodOrder.map((methodKey) => {
-      const methodRecords = filtered.filter((r) => r.method === methodKey);
-
+    const result: MonthlyF2KBCellData[] = ALOKON_KODE_OPTIONS.map((option) => {
       let baruBukanPasca = 0;
       let baruPascaSalin = 0;
       let baruPascaGugur = 0;
       let gantiCara = 0;
       let ulangan = 0;
+      let statusKomplikasi = 0;
+      let informedConsent = 0;
+      let tindakanPemasangan = 0;
+      let tindakanCabutPasang = 0;
+      let tindakanPencabutan = 0;
+      let komplikasi = 0;
+      let kegagalan = 0;
+      let asuransiBpjs = 0;
+      let asuransiLainnya = 0;
+      let asuransiTidak = 0;
       let apbn = 0;
       let apbd = 0;
       let mandiri = 0;
       let nonApbn = 0;
-      let komplikasi = 0;
-      let kegagalan = 0;
-      let cabutAlokon = 0;
+      let pelayananBergerak = 0;
 
-      for (const rec of methodRecords) {
-        // Participant status
-        if (rec.participantStatus === 'BARU_BUKAN_PASCA') baruBukanPasca++;
-        else if (rec.participantStatus === 'BARU_PASCA_SALIN') baruPascaSalin++;
-        else if (rec.participantStatus === 'BARU_PASCA_GUGUR') baruPascaGugur++;
-        else if (rec.participantStatus === 'GANTI_CARA') gantiCara++;
-        else if (rec.participantStatus === 'ULANGAN') ulangan++;
+      for (const rec of filtered) {
+        const recAlokonKode =
+          rec.alokonKode && rec.alokonKode >= 1 && rec.alokonKode <= 11
+            ? rec.alokonKode
+            : methodToDefaultAlokonKode(rec.method);
 
-        // Alokon source
-        if (rec.alokonSource === 'APBN') {
-          apbn++;
-        } else if (rec.alokonSource === 'NON_APBN') {
-          apbd++;
-          nonApbn++;
-        } else if (rec.alokonSource === 'MANDIRI') {
-          mandiri++;
-          nonApbn++;
+        if (recAlokonKode === option.code) {
+          // Kolom 9: Status Peserta KB (1=Baru, 2=Ganti, 3=Ulangan, 4=Komplikasi) & Kolom 11-12
+          const statusKode =
+            rec.statusPesertaKode ??
+            (rec.participantStatus === 'BARU_BUKAN_PASCA' ||
+            rec.participantStatus === 'BARU_PASCA_SALIN' ||
+            rec.participantStatus === 'BARU_PASCA_GUGUR'
+              ? 1
+              : rec.participantStatus === 'GANTI_CARA'
+              ? 2
+              : 3);
+
+          if (statusKode === 1) {
+            if (rec.pascaPersalinan || rec.participantStatus === 'BARU_PASCA_SALIN') {
+              baruPascaSalin++;
+            } else if (rec.pascaKeguguran || rec.participantStatus === 'BARU_PASCA_GUGUR') {
+              baruPascaGugur++;
+            } else {
+              baruBukanPasca++;
+            }
+          } else if (statusKode === 2) {
+            gantiCara++;
+          } else if (statusKode === 3) {
+            ulangan++;
+          } else if (statusKode === 4) {
+            statusKomplikasi++;
+          }
+
+          // Kolom 10: Informed Consent
+          if (rec.informedConsent) {
+            informedConsent++;
+          }
+
+          // Kolom 13, 14, 15: Jenis Tindakan
+          if (
+            rec.jenisTindakanKategori === 'CABUT_PASANG' ||
+            (!rec.jenisTindakanKategori &&
+              (rec.tindakanCabutPasangKode || rec.actionType === 'CABUT_PASANG'))
+          ) {
+            tindakanCabutPasang++;
+          } else if (
+            rec.jenisTindakanKategori === 'PENCABUTAN' ||
+            (!rec.jenisTindakanKategori &&
+              (rec.tindakanPencabutanKode || rec.actionType === 'PENCABUTAN'))
+          ) {
+            tindakanPencabutan++;
+          } else {
+            tindakanPemasangan++;
+          }
+
+          // Kolom 18, 19, 20: Penggunaan Asuransi
+          const asuransiType = rec.penggunaanAsuransi ?? (rec.bpjsNumber ? 'BPJS' : 'BPJS');
+          if (asuransiType === 'BPJS') {
+            asuransiBpjs++;
+          } else if (asuransiType === 'LAINNYA') {
+            asuransiLainnya++;
+          } else {
+            asuransiTidak++;
+          }
+
+          // Kolom 21, 22, 23: Sumber Alokon
+          if (rec.alokonSource === 'APBN') {
+            apbn++;
+          } else if (rec.alokonSource === 'NON_APBN') {
+            apbd++;
+            nonApbn++;
+          } else if (rec.alokonSource === 'MANDIRI') {
+            mandiri++;
+            nonApbn++;
+          }
+
+          // Kolom 24: Pelayanan Bergerak
+          const isBergerak =
+            rec.pelayananBergerak !== undefined
+              ? rec.pelayananBergerak
+              : rec.servicePlace === 'MOBIL_PELAYANAN';
+          if (isBergerak) {
+            pelayananBergerak++;
+          }
         }
 
-        // Complications
-        if (rec.complications && rec.complications !== 'Tidak Ada' && rec.complications.trim() !== '') {
+        // Kolom 16: Kasus Komplikasi Berat
+        const kompKode = rec.kasusKomplikasiKode ? Number(rec.kasusKomplikasiKode) : 0;
+        if (kompKode >= 1 && kompKode <= 11) {
+          if (kompKode === option.code) komplikasi++;
+        } else if (
+          recAlokonKode === option.code &&
+          (rec.statusPesertaKode === 4 ||
+            (rec.complications && rec.complications !== 'Tidak Ada' && rec.complications.trim() !== ''))
+        ) {
           komplikasi++;
         }
-        if (rec.kasusKegagalanKode) {
-          kegagalan++;
-        }
 
-        // Cabut alokon
-        if (rec.actionType === 'PENCABUTAN' || rec.actionType === 'CABUT_PASANG') {
-          cabutAlokon++;
+        // Kolom 17: Kasus Kegagalan
+        const gagKode = rec.kasusKegagalanKode ? Number(rec.kasusKegagalanKode) : 0;
+        if (gagKode >= 1 && gagKode <= 11 && gagKode === option.code) {
+          kegagalan++;
         }
       }
 
       const totalBaru = baruBukanPasca + baruPascaSalin + baruPascaGugur;
-      const totalPelayanan = totalBaru + gantiCara + ulangan;
+      const totalPelayanan = totalBaru + gantiCara + ulangan + statusKomplikasi;
+      const cabutAlokon = tindakanCabutPasang + tindakanPencabutan;
 
       return {
-        methodKey,
-        methodLabel: METHOD_LABELS[methodKey],
+        alokonKode: option.code,
+        methodKey: option.method,
+        methodLabel: option.label.replace(/^\d+\s*:\s*/, ''),
         baruBukanPasca,
         baruPascaSalin,
         baruPascaGugur,
         totalBaru,
         gantiCara,
         ulangan,
+        statusKomplikasi,
         totalPelayanan,
+        informedConsent,
+        tindakanPemasangan,
+        tindakanCabutPasang,
+        tindakanPencabutan,
+        komplikasi,
+        kegagalan,
+        cabutAlokon,
+        asuransiBpjs,
+        asuransiLainnya,
+        asuransiTidak,
         apbn,
         apbd,
         mandiri,
         nonApbn,
-        komplikasi,
-        kegagalan,
-        cabutAlokon,
+        pelayananBergerak,
       };
     });
 

@@ -329,6 +329,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newVillageAssign, setNewVillageAssign] = useState(villages[0]?.name || '');
   const [newDistrictAssign, setNewDistrictAssign] = useState(districts[0]?.name || facility.district);
   const [hideUserList, setHideUserList] = useState(false);
+  const [userDistrictFilter, setUserDistrictFilter] = useState<string>('SEMUA');
+  const [collapsedUserGroups, setCollapsedUserGroups] = useState<Record<string, boolean>>({});
 
   // Editing User State
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -791,13 +793,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       return;
     }
 
+    const editedVillageObj = villages.find(
+      (v) => v.name.toLowerCase() === editUserVillage.toLowerCase()
+    );
+
     const updatedUser: User = {
       ...editingUser,
       name: editUserName.trim(),
       username: cleanUser,
       password: editUserPassword.trim() || '123',
       role: editUserRole,
-      district: editUserRole === 'admin_kecamatan' ? editUserDistrict : (editUserRole === 'admin_induk' ? undefined : editingUser.district),
+      district:
+        editUserRole === 'admin_kecamatan'
+          ? editUserDistrict
+          : editUserRole === 'admin_induk' || editUserRole === 'admin_kabupaten'
+          ? undefined
+          : editedVillageObj?.district || editingUser.district,
       village: (editUserRole === 'admin_desa' || editUserRole === 'bidan_desa') ? editUserVillage : undefined,
       phone: editUserPhone.trim() || undefined,
       nip: editUserNip.trim() || undefined,
@@ -2034,7 +2045,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   >
                     {villages.map((v) => (
                       <option key={v.id} value={v.name}>
-                        Desa {v.name}
+                        Desa {v.name}{v.district ? ` (Kec. ${v.district})` : ''}
                       </option>
                     ))}
                   </select>
@@ -2109,11 +2120,66 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </button>
               </div>
             </div>
-            {!hideUserList ? (
-              <div className="divide-y divide-slate-100">
-              {visibleUsers.map((u) => (
-                <div key={u.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition text-xs">
-                  <div>
+            {!hideUserList ? (() => {
+              const resolveUserDistrict = (u: User): string | null => {
+                if (u.role === 'admin_induk' || u.role === 'admin_kabupaten') return null;
+                if (u.district) {
+                  const matchedDist = districts.find(
+                    (d) => d.name.toLowerCase() === u.district!.toLowerCase()
+                  );
+                  if (matchedDist) return matchedDist.name;
+                }
+                if (u.village) {
+                  const matchedVil = villages.find(
+                    (v) => v.name.toLowerCase() === u.village!.toLowerCase()
+                  );
+                  if (matchedVil?.district) {
+                    const matchedDist = districts.find(
+                      (d) => d.name.toLowerCase() === matchedVil.district.toLowerCase()
+                    );
+                    return matchedDist ? matchedDist.name : matchedVil.district;
+                  }
+                }
+                return u.district || null;
+              };
+
+              const indukUsers = visibleUsers.filter(
+                (u) => u.role === 'admin_induk' || u.role === 'admin_kabupaten'
+              );
+
+              const districtGroups = districts.map((d) => {
+                const groupUsers = visibleUsers
+                  .filter((u) => {
+                    const resolved = resolveUserDistrict(u);
+                    return resolved !== null && resolved.toLowerCase() === d.name.toLowerCase();
+                  })
+                  .sort((a, b) => {
+                    if (a.role === 'admin_kecamatan' && b.role !== 'admin_kecamatan') return -1;
+                    if (a.role !== 'admin_kecamatan' && b.role === 'admin_kecamatan') return 1;
+                    return a.name.localeCompare(b.name);
+                  });
+
+                const adminKec = groupUsers.find((u) => u.role === 'admin_kecamatan') || null;
+                return {
+                  district: d,
+                  adminKec,
+                  users: groupUsers,
+                };
+              });
+
+              const unassignedUsers = visibleUsers.filter((u) => {
+                if (u.role === 'admin_induk' || u.role === 'admin_kabupaten') return false;
+                const resolved = resolveUserDistrict(u);
+                if (!resolved) return true;
+                return !districts.some((d) => d.name.toLowerCase() === resolved.toLowerCase());
+              });
+
+              const renderUserRow = (u: User) => (
+                <div
+                  key={u.id}
+                  className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50 transition text-xs"
+                >
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="font-bold text-slate-900">{u.name}</span>
                       <span className="font-mono text-[11px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
@@ -2121,17 +2187,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </span>
                       {(u.role === 'admin_induk' || u.role === 'admin_kabupaten') && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                          👑 Admin Induk Kabupaten
+                          Admin Induk Kabupaten
                         </span>
                       )}
                       {u.role === 'admin_kecamatan' && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                          🏢 Admin Kec. {u.district || facility.district}
+                          Admin Kec. {u.district || facility.district}
                         </span>
                       )}
                       {(u.role === 'admin_desa' || u.role === 'bidan_desa') && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                          🌿 Admin Desa: {u.village || 'Entri Pelayanan'}
+                          Admin Desa: {u.village || 'Entri Pelayanan'}
                         </span>
                       )}
                       {currentUser?.username === u.username && (
@@ -2140,19 +2206,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span>Password: <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-700 font-semibold">{u.password}</code></span>
-                      {u.district && u.role === 'admin_kecamatan' && <span>• Wilayah: <strong>Kec. {u.district}</strong></span>}
-                      {u.nip && <span>• NIP: {u.nip}</span>}
+                    <div className="text-[11px] text-slate-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span>
+                        Password:{' '}
+                        <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-700 font-semibold">
+                          {u.password}
+                        </code>
+                      </span>
+                      {u.district && u.role === 'admin_kecamatan' && (
+                        <span>
+                          · Wilayah: <strong>Kec. {u.district}</strong>
+                        </span>
+                      )}
+                      {u.nip && <span>· NIP: {u.nip}</span>}
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-2 self-end sm:self-center">
+                  <div className="flex flex-wrap items-center gap-1.5 self-end sm:self-center shrink-0">
                     {onSwitchUser && currentUser?.username !== u.username && (
                       <button
                         type="button"
                         onClick={() => onSwitchUser(u)}
-                        className="px-2.5 py-1 text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-medium flex items-center space-x-1 cursor-pointer transition active:scale-95"
+                        className="px-2.5 py-1 text-[11px] sm:text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-medium flex items-center space-x-1 cursor-pointer transition active:scale-95"
                         title={`Masuk langsung sebagai ${u.name}`}
                       >
                         <LogIn className="w-3.5 h-3.5 text-emerald-600" />
@@ -2163,7 +2238,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => handleStartEditUser(u)}
-                        className="px-2.5 py-1 text-xs bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-lg font-medium flex items-center space-x-1 cursor-pointer transition active:scale-95"
+                        className="px-2.5 py-1 text-[11px] sm:text-xs bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-lg font-medium flex items-center space-x-1 cursor-pointer transition active:scale-95"
                         title="Edit Akun, Peran, & Penugasan Wilayah"
                       >
                         <Edit3 className="w-3.5 h-3.5 text-purple-600" />
@@ -2172,7 +2247,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     )}
                     <button
                       onClick={() => handleResetPassword(u)}
-                      className="px-2.5 py-1 text-xs bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200 border border-transparent text-slate-700 rounded-lg font-medium flex items-center space-x-1 cursor-pointer transition group"
+                      className="px-2.5 py-1 text-[11px] sm:text-xs bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200 border border-transparent text-slate-700 rounded-lg font-medium flex items-center space-x-1 cursor-pointer transition group"
                     >
                       <KeyRound className="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-12" />
                       <span>Ubah Password</span>
@@ -2188,9 +2263,200 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     )}
                   </div>
                 </div>
-              ))}
-            </div>
-            ) : (
+              );
+
+              const filteredDistrictGroups = isKecamatanAdmin
+                ? districtGroups.filter(
+                    (g) => g.district.name.toLowerCase() === activeKecamatanName.toLowerCase()
+                  )
+                : userDistrictFilter === 'SEMUA'
+                ? districtGroups
+                : userDistrictFilter === 'INDUK'
+                ? []
+                : districtGroups.filter(
+                    (g) => g.district.name.toLowerCase() === userDistrictFilter.toLowerCase()
+                  );
+
+              const toggleGroup = (key: string) => {
+                setCollapsedUserGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+              };
+
+              return (
+                <div className="p-3 sm:p-4 space-y-3 bg-slate-50/40">
+                  {/* Filter Pengelompokan per Admin Kecamatan (untuk Admin Induk) */}
+                  {!isKecamatanAdmin && (
+                    <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                      <span className="text-[11px] font-semibold text-slate-500 mr-1 flex items-center gap-1">
+                        <Compass className="w-3.5 h-3.5 text-slate-400" />
+                        <span>Filter Admin Kecamatan:</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUserDistrictFilter('SEMUA')}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                          userDistrictFilter === 'SEMUA'
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        Semua ({visibleUsers.length})
+                      </button>
+                      {indukUsers.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setUserDistrictFilter('INDUK')}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                            userDistrictFilter === 'INDUK'
+                              ? 'bg-purple-700 text-white'
+                              : 'bg-white text-slate-700 border border-slate-200 hover:bg-purple-50'
+                          }`}
+                        >
+                          Admin Induk ({indukUsers.length})
+                        </button>
+                      )}
+                      {districtGroups.map((g) => {
+                        const isSel =
+                          userDistrictFilter.toLowerCase() === g.district.name.toLowerCase();
+                        return (
+                          <button
+                            key={g.district.id}
+                            type="button"
+                            onClick={() => setUserDistrictFilter(g.district.name)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                              isSel
+                                ? 'bg-blue-700 text-white'
+                                : 'bg-white text-slate-700 border border-slate-200 hover:bg-blue-50'
+                            }`}
+                          >
+                            Kec. {g.district.name} ({g.users.length})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Kelompok 1: Admin Induk Kabupaten */}
+                  {!isKecamatanAdmin &&
+                    indukUsers.length > 0 &&
+                    (userDistrictFilter === 'SEMUA' || userDistrictFilter === 'INDUK') && (
+                      <div className="bg-white rounded-xl border border-purple-200/80 overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => toggleGroup('__induk__')}
+                          className="w-full px-3.5 py-2.5 bg-purple-50/60 border-b border-purple-100 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-purple-50 transition"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Shield className="w-4 h-4 text-purple-700 shrink-0" />
+                            <span className="text-xs font-bold text-purple-950 truncate">
+                              Admin Induk Dinas P3AKB Kabupaten
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 shrink-0">
+                              {indukUsers.length} Akun
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-semibold text-purple-700 shrink-0">
+                            {collapsedUserGroups['__induk__'] ? 'Tampilkan' : 'Sembunyikan'}
+                          </span>
+                        </button>
+                        {!collapsedUserGroups['__induk__'] && (
+                          <div className="divide-y divide-slate-100">
+                            {indukUsers.map(renderUserRow)}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                  {/* Kelompok per Admin Kecamatan */}
+                  {filteredDistrictGroups.map((group) => {
+                    const groupKey = `dist:${group.district.id}`;
+                    const isCollapsed = Boolean(collapsedUserGroups[groupKey]);
+                    const desaCount = group.users.filter(
+                      (u) => u.role === 'admin_desa' || u.role === 'bidan_desa'
+                    ).length;
+
+                    return (
+                      <div
+                        key={group.district.id}
+                        className="bg-white rounded-xl border border-slate-200 overflow-hidden"
+                      >
+                        <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Building2 className="w-4 h-4 text-blue-700 shrink-0" />
+                              <span className="text-xs sm:text-sm font-bold text-slate-900">
+                                Kecamatan {group.district.name}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
+                                {group.users.length} Akun
+                              </span>
+                              {desaCount > 0 && (
+                                <span className="text-[10.5px] text-slate-500">
+                                  ({desaCount} Admin Desa)
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Admin Kecamatan:{' '}
+                              {group.adminKec ? (
+                                <strong className="text-slate-800">
+                                  {group.adminKec.name} (@{group.adminKec.username})
+                                </strong>
+                              ) : (
+                                <span className="text-amber-700 font-semibold italic">
+                                  Belum ada akun Admin Kecamatan
+                                </span>
+                              )}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleGroup(groupKey)}
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer shrink-0"
+                          >
+                            {isCollapsed ? 'Tampilkan' : 'Sembunyikan'}
+                          </button>
+                        </div>
+
+                        {!isCollapsed && (
+                          group.users.length > 0 ? (
+                            <div className="divide-y divide-slate-100">
+                              {group.users.map(renderUserRow)}
+                            </div>
+                          ) : (
+                            <div className="px-4 py-4 text-center text-[11px] text-slate-400">
+                              Belum ada akun Admin Kecamatan maupun Admin Desa untuk Kecamatan {group.district.name}.
+                            </div>
+                          )
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {/* Akun yang belum dikaitkan ke Kecamatan manapun */}
+                  {!isKecamatanAdmin &&
+                    userDistrictFilter === 'SEMUA' &&
+                    unassignedUsers.length > 0 && (
+                      <div className="bg-white rounded-xl border border-amber-200 overflow-hidden">
+                        <div className="px-3.5 py-2.5 bg-amber-50/70 border-b border-amber-200/80 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Users className="w-4 h-4 text-amber-700" />
+                            <span className="text-xs font-bold text-amber-950">
+                              Akun Belum Dikelompokkan ke Kecamatan
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                              {unassignedUsers.length} Akun
+                            </span>
+                          </div>
+                        </div>
+                        <div className="divide-y divide-slate-100">
+                          {unassignedUsers.map(renderUserRow)}
+                        </div>
+                      </div>
+                    )}
+                </div>
+              );
+            })() : (
               <div className="p-8 text-center bg-slate-50/70 text-slate-500 text-xs space-y-2">
                 <Shield className="w-8 h-8 text-slate-400 mx-auto" />
                 <p className="font-semibold text-slate-700">Daftar Akun Pengguna Disembunyikan</p>

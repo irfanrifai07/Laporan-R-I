@@ -321,10 +321,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 font-sans selection:bg-emerald-100 selection:text-emerald-900 pb-20 md:pb-0">
+    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 font-sans selection:bg-emerald-100 selection:text-emerald-900 pb-16 md:pb-0">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-20 md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center space-x-2.5 text-xs animate-slide-up">
+        <div className="fixed bottom-16 md:bottom-5 left-2.5 right-2.5 sm:left-auto sm:right-5 z-50 bg-slate-900 text-white px-3.5 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center space-x-2 text-xs animate-slide-up">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -344,7 +344,7 @@ export default function App() {
       />
 
       {/* Main App Content Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 py-2.5 sm:py-6">
         {activeTab === 'dashboard' && (
           <Dashboard
             records={scopedRecords}
@@ -428,20 +428,6 @@ export default function App() {
           )
         )}
       </main>
-
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-6 text-slate-500 text-xs print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="flex items-center space-x-2">
-            <span className="font-bold text-slate-800">SIM Pelayanan KB Dinas P3AKB Bojonegoro</span>
-            <span>•</span>
-            <span>Format Resmi BKKBN (Register Pelayanan KB R/I/KB)</span>
-          </div>
-          <div className="text-[11px] text-slate-400 flex items-center space-x-1">
-            <span>Dinas Pemberdayaan Perempuan, Perlindungan Anak dan KB Kab. Bojonegoro</span>
-          </div>
-        </div>
-      </footer>
 
       {/* MODALS */}
       {isFormModalOpen && (
