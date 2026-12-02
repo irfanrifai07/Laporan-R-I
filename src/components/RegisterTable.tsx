@@ -77,6 +77,18 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
     }
   }, [currentUser?.village, currentUser?.district, isUserDesa]);
 
+  useEffect(() => {
+    if (!detailRecord) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [detailRecord]);
+
   const monthNames = [
     'Januari',
     'Februari',
@@ -1056,9 +1068,9 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
 
       {/* DETAIL MODAL */}
       {detailRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="w-full max-w-lg bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 text-white p-3.5 sm:p-5 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/60 backdrop-blur-xs overscroll-none touch-none animate-fade-in">
+          <div className="w-full max-w-lg bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col touch-auto">
+            <div className="bg-slate-900 text-white p-3.5 sm:p-5 flex items-center justify-between shrink-0">
               <div className="min-w-0">
                 <span className="text-[10px] sm:text-[11px] font-mono text-emerald-400 uppercase tracking-wider">
                   FORMULIR R/I/KB/20 • {detailRecord.serviceDate}
@@ -1083,7 +1095,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
                   (o) => o.code === Number(d.col13 || d.col14 || d.col15)
                 )?.label || detailRecord.method;
               return (
-                <div className="p-3.5 sm:p-6 space-y-3 sm:space-y-4 max-h-[75vh] overflow-y-auto text-[11px] sm:text-xs text-slate-700">
+                <div className="p-3.5 sm:p-6 space-y-3 sm:space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain text-[11px] sm:text-xs text-slate-700">
                   <div>
                     <h4 className="font-bold text-slate-900 text-xs mb-2 border-b border-slate-100 pb-1 flex items-center space-x-1.5">
                       <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -1148,7 +1160,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
               );
             })()}
 
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end space-x-2">
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end space-x-2 shrink-0">
               <button
                 onClick={() => {
                   const rec = detailRecord;
