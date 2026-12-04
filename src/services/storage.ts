@@ -490,7 +490,7 @@ export const StorageService = {
             : methodToDefaultAlokonKode(rec.method);
 
         if (recAlokonKode === option.code) {
-          // Kolom 9: Status Peserta KB (1=Baru, 2=Ganti, 3=Ulangan, 4=Komplikasi) & Kolom 11-12
+          // Kolom 9: Status Peserta KB (1=Baru, 2=Ganti, 3=Ulangan, 4=Komplikasi Berat/Kegagalan/Pencabutan) & Kolom 11-12
           const statusKode =
             rec.statusPesertaKode ??
             (rec.participantStatus === 'BARU_BUKAN_PASCA' ||
@@ -572,18 +572,26 @@ export const StorageService = {
 
         // Kolom 16: Kasus Komplikasi Berat
         const kompKode = rec.kasusKomplikasiKode ? Number(rec.kasusKomplikasiKode) : 0;
+        const gagKode = rec.kasusKegagalanKode ? Number(rec.kasusKegagalanKode) : 0;
+        const isPencabutanOnly =
+          rec.jenisTindakanKategori === 'PENCABUTAN' ||
+          rec.actionType === 'PENCABUTAN' ||
+          Boolean(rec.tindakanPencabutanKode);
         if (kompKode >= 1 && kompKode <= 11) {
           if (kompKode === option.code) komplikasi++;
         } else if (
           recAlokonKode === option.code &&
-          (rec.statusPesertaKode === 4 ||
-            (rec.complications && rec.complications !== 'Tidak Ada' && rec.complications.trim() !== ''))
+          !gagKode &&
+          !isPencabutanOnly &&
+          rec.complications &&
+          rec.complications !== 'Tidak Ada' &&
+          rec.complications !== 'Kegagalan' &&
+          rec.complications.trim() !== ''
         ) {
           komplikasi++;
         }
 
         // Kolom 17: Kasus Kegagalan
-        const gagKode = rec.kasusKegagalanKode ? Number(rec.kasusKegagalanKode) : 0;
         if (gagKode >= 1 && gagKode <= 11 && gagKode === option.code) {
           kegagalan++;
         }

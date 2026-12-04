@@ -278,7 +278,7 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
               <th colspan="4" style="border:1px solid #475569; padding:5px; background-color:#ecfdf5;">PESERTA KB BARU</th>
               <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#fffbeb;">GANTI</th>
               <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#eff6ff;">ULANGAN</th>
-              <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">KOMPLIKASI</th>
+              <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#fff1f2;">KOMP. BERAT /<br/>KEGAGALAN /<br/>PENCABUTAN</th>
               <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#e2e8f0; font-weight:bold;">TOTAL<br/>PELAYANAN</th>
               <th rowspan="2" style="border:1px solid #475569; padding:5px; background-color:#f8fafc;">INFORMED<br/>CONSENT</th>
               <th colspan="3" style="border:1px solid #475569; padding:5px; background-color:#eef2ff;">JENIS TINDAKAN</th>
@@ -384,9 +384,27 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
           </th>
           <th
             rowSpan={2}
-            className={`border border-slate-400 bg-rose-50 text-rose-900 ${compact ? 'px-0.5 py-0.5' : 'p-1 w-14'}`}
+            className={`border border-slate-400 bg-rose-50 text-rose-900 leading-tight ${
+              compact ? 'px-0.5 py-0.5 text-[7px]' : 'p-1 w-20 text-[9px]'
+            }`}
           >
-            KOMP.
+            {compact ? (
+              <>
+                KOMP/
+                <br />
+                GAGAL/
+                <br />
+                CABUT
+              </>
+            ) : (
+              <>
+                KOMP. BERAT /
+                <br />
+                KEGAGALAN /
+                <br />
+                PENCABUTAN
+              </>
+            )}
           </th>
           <th
             rowSpan={2}
@@ -594,7 +612,9 @@ export const RekapitulasiF2KB: React.FC<RekapitulasiF2KBProps> = ({
             <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold">{totalSum.ulangan}</td>
           </tr>
           <tr>
-            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">Komplikasi</td>
+            <td className="border border-slate-300 px-1.5 py-0.5 text-slate-600">
+              Komplikasi Berat / Kegagalan / Pencabutan
+            </td>
             <td className="border border-slate-300 px-1.5 py-0.5 text-right font-mono font-bold text-rose-700">{totalSum.statusKomplikasi}</td>
           </tr>
           <tr className="bg-slate-100 font-bold">

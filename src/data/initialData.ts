@@ -65,7 +65,7 @@ export const STATUS_PESERTA_KODE_LABELS: Record<number, string> = {
   1: '1 : Peserta KB Baru',
   2: '2 : Peserta KB Ganti',
   3: '3 : Peserta KB Ulangan',
-  4: '4 : Komplikasi',
+  4: '4 : Komplikasi Berat / Kegagalan / Pencabutan',
 };
 
 export const ALOKON_KODE_OPTIONS: { code: number; label: string; shortLabel: string; method: ContraceptiveMethod }[] = [
@@ -562,7 +562,7 @@ export function exportRegisterR1KBToExcel(params: {
         </tr>
         <tr>
           <td colspan="4" style="border-left:1px solid #000000; border-bottom:1px solid #000000; padding:2px 6px;">2 : Peserta KB Ganti</td>
-          <td colspan="4" style="border-right:1px solid #000000; border-bottom:1px solid #000000; padding:2px 6px;">4 : Komplikasi</td>
+          <td colspan="4" style="border-right:1px solid #000000; border-bottom:1px solid #000000; padding:2px 6px;">4 : Komplikasi Berat / Kegagalan / Pencabutan</td>
           <td colspan="4" style="border-bottom:1px solid #000000; padding:2px 6px;">2 : Suntikan 3 Bulanan</td>
           <td colspan="4" style="border-bottom:1px solid #000000; padding:2px 6px;">4 : Pil Kombinasi</td>
           <td colspan="4" style="border-bottom:1px solid #000000; padding:2px 6px;">6 : Kondom</td>

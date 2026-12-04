@@ -111,7 +111,7 @@ export interface PatientRecord {
   youngestChildAgeMonths: number;
   participantStatus: ParticipantStatus;
   // Kolom 9-24 sesuai Formulir R/I/KB/20 Resmi:
-  statusPesertaKode?: 1 | 2 | 3 | 4; // Kolom 9: 1=Baru, 2=Ganti, 3=Ulangan, 4=Komplikasi
+  statusPesertaKode?: 1 | 2 | 3 | 4; // Kolom 9: 1=Baru, 2=Ganti, 3=Ulangan, 4=Komplikasi Berat / Kegagalan / Pencabutan
   informedConsent?: boolean; // Kolom 10: 1 / 0
   pascaPersalinan?: boolean; // Kolom 11: 1 / 0
   pascaKeguguran?: boolean; // Kolom 12: 1 / 0

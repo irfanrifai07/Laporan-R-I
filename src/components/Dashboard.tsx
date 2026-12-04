@@ -118,7 +118,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     const kbpp = filteredRecords.filter((r) => r.participantStatus === 'BARU_PASCA_SALIN').length; // KBPP dipisah
     const baruPascaGugur = filteredRecords.filter((r) => r.participantStatus === 'BARU_PASCA_GUGUR').length;
     const gantiCara = filteredRecords.filter((r) => r.participantStatus === 'GANTI_CARA').length;
-    const ulangan = filteredRecords.filter((r) => r.participantStatus === 'ULANGAN').length; // Ulangan dipisah
+    const ulangan = filteredRecords.filter(
+      (r) => r.participantStatus === 'ULANGAN' && r.statusPesertaKode !== 4
+    ).length; // Ulangan dipisah
     const apbn = filteredRecords.filter((r) => r.alokonSource === 'APBN').length;
     const apbd = filteredRecords.filter((r) => r.alokonSource === 'NON_APBN').length;
     const mandiri = filteredRecords.filter((r) => r.alokonSource === 'MANDIRI').length;
@@ -157,7 +159,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const kbpp = recs.filter((r) => r.participantStatus === 'BARU_PASCA_SALIN').length; // KBPP
       const pascaGugur = recs.filter((r) => r.participantStatus === 'BARU_PASCA_GUGUR').length;
       const gantiCara = recs.filter((r) => r.participantStatus === 'GANTI_CARA').length;
-      const ulangan = recs.filter((r) => r.participantStatus === 'ULANGAN').length; // Ulangan
+      const ulangan = recs.filter(
+        (r) => r.participantStatus === 'ULANGAN' && r.statusPesertaKode !== 4
+      ).length; // Ulangan
       const apbn = recs.filter((r) => r.alokonSource === 'APBN').length;
       const apbd = recs.filter((r) => r.alokonSource === 'NON_APBN').length;
       const mandiri = recs.filter((r) => r.alokonSource === 'MANDIRI').length;

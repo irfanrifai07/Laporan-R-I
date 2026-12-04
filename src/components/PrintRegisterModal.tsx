@@ -612,7 +612,7 @@ export const PrintRegisterModal: React.FC<PrintRegisterModalProps> = ({
               </tr>
               <tr className="border-b border-slate-900">
                 <td className="border-l border-slate-900 py-0.5 px-2">2 : Peserta KB Ganti</td>
-                <td className="border-r border-slate-900 py-0.5 px-2">4 : Komplikasi</td>
+                <td className="border-r border-slate-900 py-0.5 px-2">4 : Komplikasi Berat / Kegagalan / Pencabutan</td>
                 <td className="py-0.5 px-2">2 : Suntikan 3 Bulanan</td>
                 <td className="py-0.5 px-2">4 : Pil Kombinasi</td>
                 <td className="py-0.5 px-2">6 : Kondom</td>

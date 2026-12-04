@@ -717,7 +717,7 @@ export const RegisterTable: React.FC<RegisterTableProps> = ({
                 2 : Peserta KB Ganti
               </td>
               <td className={`border-r border-slate-800 ${compact ? 'py-0.5 px-1' : 'py-1 px-3'}`}>
-                4 : Komplikasi
+                4 : Komplikasi Berat / Kegagalan / Pencabutan
               </td>
               <td className={compact ? 'py-0.5 px-1' : 'py-1 px-2'}>2 : Suntikan 3 Bulanan</td>
               <td className={compact ? 'py-0.5 px-1' : 'py-1 px-2'}>4 : Pil Kombinasi</td>

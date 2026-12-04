@@ -244,8 +244,11 @@ export const RegisterFormModal: React.FC<RegisterFormModalProps> = ({
       hpht: initialData?.hpht || '',
       medicalNotes: '',
       sideEffects: 'Tidak Ada',
-      complications:
-        kasusKomplikasiKode || statusPesertaKode === 4 ? 'Komplikasi Berat' : 'Tidak Ada',
+      complications: kasusKomplikasiKode
+        ? 'Komplikasi Berat'
+        : kasusKegagalanKode
+        ? 'Kegagalan'
+        : 'Tidak Ada',
       referralStatus: 'TIDAK',
       servicePlace: derivedServicePlace,
       officerName: initialData?.officerName || currentUser?.name || 'Petugas Entri Data',
@@ -499,6 +502,11 @@ export const RegisterFormModal: React.FC<RegisterFormModalProps> = ({
                     </option>
                   ))}
                 </select>
+                {statusPesertaKode === 4 && (
+                  <p className="mt-1 text-[10px] leading-snug text-rose-700 font-medium">
+                    Pilih Pencabutan (15), Komplikasi Berat (16), atau Kegagalan (17) di bawah.
+                  </p>
+                )}
               </div>
 
               {/* Kolom (10) INFORMED CONSENT */}
